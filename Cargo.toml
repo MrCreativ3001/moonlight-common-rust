@@ -1,10 +1,15 @@
 [workspace]
 package.version = "0.1.0"
 package.license = "GPL-3.0-or-later"
-members = ["./", "bindings", "bindings/uniffi-bindgen", "moonlight-common-sys"]
+members = [
+    "./",
+    "crates/moonlight-common-sys",
+    "bindings",
+    "bindings/uniffi-bindgen",
+]
 
 [workspace.dependencies]
-moonlight-common-sys = { path = "./moonlight-common-sys" }
+moonlight-common-sys = { path = "./crates/moonlight-common-sys" }
 moonlight-common = { path = "./", default-features = false }
 
 thiserror = "2.0.18"
