@@ -1160,6 +1160,9 @@ version = "0.1.0"
 dependencies = [
  "fec-rs",
  "form_urlencoded",
+ "hex",
+ "moonlight-common-types",
+ "pem",
  "roxmltree",
  "rusty_enet",
  "sans-io-time",
@@ -1176,6 +1179,22 @@ dependencies = [
  "cmake",
  "openssl-sys",
  "printf-compat",
+]
+
+[[package]]
+name = "moonlight-common-types"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "hex",
+ "num",
+ "num-derive",
+ "num-traits",
+ "pem",
+ "serde",
+ "smallvec",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]

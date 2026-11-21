@@ -4,17 +4,12 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_types::error::Error;
 use pem::Pem;
 use thiserror::Error;
 use uuid::{Uuid, fmt::Hyphenated};
 
-use crate::error::{Error, parse_uuid};
-
-impl From<roxmltree::Error> for Error {
-    fn from(value: roxmltree::Error) -> Self {
-        Self::Other(value.into())
-    }
-}
+use crate::parse::parse_uuid;
 
 pub mod app_list;
 pub mod box_art;
@@ -24,8 +19,6 @@ pub mod pair;
 pub mod resume;
 pub mod server_info;
 pub mod unpair;
-
-pub mod client;
 
 pub(crate) mod helper;
 

@@ -14,9 +14,9 @@ use thiserror::Error;
 use tracing::{Level, debug, info, instrument, warn};
 
 use crate::{
-    ServerVersion,
     crypto::disabled::DisabledCryptoBackend,
     error::Error,
+    server::ServerVersion,
     stream::{
         EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
         RawHostFeatures, StreamingConfig,

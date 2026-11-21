@@ -1,14 +1,12 @@
 use std::fmt;
 use std::str::FromStr;
 
+use moonlight_common_types::error::Error;
 use roxmltree::Document;
 
-use crate::{
-    error::Error,
-    http::{
-        Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
-        helper::{parse_xml_child_text, parse_xml_root_node},
-    },
+use crate::http::{
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
+    helper::{parse_xml_child_text, parse_xml_root_node},
 };
 
 pub struct CancelEndpoint;

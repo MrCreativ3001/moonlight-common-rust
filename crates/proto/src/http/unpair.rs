@@ -1,9 +1,8 @@
 use std::{fmt, str::FromStr};
 
-use crate::{
-    error::Error,
-    http::{Endpoint, QueryBuilderError, QueryMap, Request, TextResponse},
-};
+use moonlight_common_types::error::Error;
+
+use crate::http::{Endpoint, QueryBuilderError, QueryMap, Request, TextResponse};
 
 /// This endpoint is only used to terminate a pairing attempt
 /// See <https://github.com/moonlight-stream/moonlight-embedded/issues/825>

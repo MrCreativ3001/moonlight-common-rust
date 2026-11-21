@@ -3,7 +3,9 @@ use std::fmt::Write as _;
 
 use roxmltree::{Document, Node};
 
-use crate::error::{Error, parse_i32};
+use moonlight_common_types::error::Error;
+
+use crate::parse::parse_i32;
 
 const ERROR_CONTEXT: &str = "http xml";
 

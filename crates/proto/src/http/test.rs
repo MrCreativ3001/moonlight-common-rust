@@ -1,32 +1,40 @@
 use std::{borrow::Cow, collections::HashMap, fmt::Debug, net::Ipv4Addr, str::FromStr};
 
+use moonlight_common_types::{
+    app::{App, AppId},
+    error::Error,
+    mac::MacAddress,
+    server::{ServerState, ServerVersion, apollo::ApolloPermissions},
+    stream::{
+        audio::AudioConfig,
+        connection::{AesIv, AesKey},
+        control::ActiveGamepads,
+        video::ServerCodecModeSupport,
+    },
+};
 use roxmltree::{Document, Node};
 use tracing::debug;
 use uuid::Uuid;
 
 use tracing::info;
 
-use crate::{
-    App, AppId, ServerState, ServerVersion,
-    error::Error,
-    http::{
-        ClientInfo, DEFAULT_UNIQUE_ID, QueryBuilder, QueryBuilderError, QueryMap, QueryParam,
-        Request, TextResponse,
-        app_list::{AppListRequest, AppListResponse},
-        box_art::AppBoxArtRequest,
-        cancel::{CancelRequest, CancelResponse},
-        helper::fmt_write_to_buffer,
-        launch::{ClientStreamRequest, LaunchResponse},
-        resume::ResumeResponse,
-        server_info::{ApolloPermissions, ServerInfoRequest, ServerInfoResponse},
-    },
-    init_test,
-    mac::MacAddress,
-    stream::{
-        AesIv, AesKey, audio::AudioConfig, control::ActiveGamepads, video::ServerCodecModeSupport,
-    },
-    test::init_test,
+use crate::http::{
+    ClientInfo, DEFAULT_UNIQUE_ID, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request,
+    TextResponse,
+    app_list::{AppListRequest, AppListResponse},
+    box_art::AppBoxArtRequest,
+    cancel::{CancelRequest, CancelResponse},
+    helper::fmt_write_to_buffer,
+    launch::{ClientStreamRequest, LaunchResponse},
+    resume::ResumeResponse,
+    server_info::{ServerInfoRequest, ServerInfoResponse},
 };
+
+macro_rules! init_test {
+    () => {
+        // TODO: maybe do something in here?
+    };
+}
 
 #[derive(Debug, Default)]
 struct TestQuery {
@@ -157,14 +165,14 @@ fn request_client_info() {
 
 #[test]
 fn request_host_info() {
-    init_test();
+    init_test!();
 
     test_request(ServerInfoRequest {}, &[]);
 }
 
 #[test]
 fn response_host_info_sunshine() {
-    init_test();
+    init_test!();
 
     test_response(
         ServerInfoResponse {
@@ -209,7 +217,7 @@ fn response_host_info_sunshine() {
 
 #[test]
 fn response_host_info_apollo() {
-    init_test();
+    init_test!();
 
     test_response(
         ServerInfoResponse {
@@ -256,7 +264,7 @@ fn response_host_info_apollo() {
 
 #[test]
 fn response_host_info_foundation() {
-    init_test();
+    init_test!();
 
     test_response(
         ServerInfoResponse {
@@ -303,7 +311,7 @@ fn response_host_info_foundation() {
 
 #[test]
 fn response_host_info_moonshine() {
-    init_test();
+    init_test!();
 
     test_response(
         ServerInfoResponse {
@@ -351,7 +359,7 @@ fn response_host_info_moonshine() {
 
 #[test]
 fn response_host_info_auth_fail() {
-    init_test();
+    init_test!();
 
     let text = normalize_xml(
         r#"
@@ -371,14 +379,14 @@ fn response_host_info_auth_fail() {
 
 #[test]
 fn request_app_list() {
-    init_test();
+    init_test!();
 
     test_request(AppListRequest {}, &[]);
 }
 
 #[test]
 fn response_app_list() {
-    init_test();
+    init_test!();
 
     test_response(
         AppListResponse {
@@ -414,7 +422,7 @@ fn response_app_list() {
 
 #[test]
 fn request_box_art() {
-    init_test();
+    init_test!();
 
     test_request(
         AppBoxArtRequest {
@@ -441,7 +449,7 @@ fn request_box_art() {
 
 #[test]
 fn request_launch_and_resume() {
-    init_test();
+    init_test!();
 
     test_request(
         ClientStreamRequest {
@@ -603,7 +611,7 @@ fn request_launch_and_resume_hdr() {
 
 #[test]
 fn response_launch() {
-    init_test();
+    init_test!();
 
     test_response(
         LaunchResponse {
@@ -621,7 +629,7 @@ fn response_launch() {
 }
 #[test]
 fn response_launch_no_url() {
-    init_test();
+    init_test!();
 
     test_response(
         LaunchResponse {
@@ -639,7 +647,7 @@ fn response_launch_no_url() {
 
 #[test]
 fn response_launch_fail() {
-    init_test();
+    init_test!();
 
     // See https://github.com/MrCreativ3001/moonlight-web-stream/issues/82
     let response = normalize_xml(
@@ -659,7 +667,7 @@ fn response_launch_fail() {
 
 #[test]
 fn response_resume() {
-    init_test();
+    init_test!();
 
     test_response(
         ResumeResponse {
@@ -678,7 +686,7 @@ fn response_resume() {
 
 #[test]
 fn response_resume_no_url() {
-    init_test();
+    init_test!();
 
     test_response(
         ResumeResponse {
@@ -696,14 +704,14 @@ fn response_resume_no_url() {
 
 #[test]
 fn request_cancel() {
-    init_test();
+    init_test!();
 
     test_request(CancelRequest {}, &[]);
 }
 
 #[test]
 fn response_cancel() {
-    init_test();
+    init_test!();
 
     test_response(
         CancelResponse { cancelled: false },

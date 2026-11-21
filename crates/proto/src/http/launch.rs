@@ -3,18 +3,24 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_types::{
+    app::AppId,
+    error::Error,
+    stream::{
+        audio::AudioConfig,
+        connection::{AesIv, AesKey},
+    },
+};
 use roxmltree::Document;
 
 use crate::{
-    AppId,
-    error::{Error, parse_error, parse_i32, parse_number_as_bool, parse_u32},
     http::{
         Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
         helper::{
             fmt_write_to_buffer, i32_to_str, parse_xml_child_text, parse_xml_root_node, u32_to_str,
         },
     },
-    stream::{AesIv, AesKey, audio::AudioConfig},
+    parse::{parse_error, parse_i32, parse_number_as_bool, parse_u32},
 };
 
 /// Launches a new session.

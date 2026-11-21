@@ -1,16 +1,13 @@
+use moonlight_common_types::{error::Error, server::ServerVersion};
 use tracing::{Level, Span, debug, debug_span, instrument};
 
-use crate::{
-    ServerVersion,
-    error::Error,
-    http::{
-        ClientIdentifier, ClientSecret, ServerIdentifier,
-        pair::{
-            CHALLENGE_LENGTH, HashAlgorithm, PairPin, PairRequest, PairResponse,
-            PairingCryptoBackend, SALT_LENGTH, hash_algorithm_for_server,
-            phase1::PairPhase1Request, phase2::PairPhase2Request, phase3::PairPhase3Request,
-            phase4::PairPhase4Request, phase5::PairPhase5Request,
-        },
+use crate::http::{
+    ClientIdentifier, ClientSecret, ServerIdentifier,
+    pair::{
+        CHALLENGE_LENGTH, HashAlgorithm, PairPin, PairRequest, PairResponse, PairingCryptoBackend,
+        SALT_LENGTH, hash_algorithm_for_server, phase1::PairPhase1Request,
+        phase2::PairPhase2Request, phase3::PairPhase3Request, phase4::PairPhase4Request,
+        phase5::PairPhase5Request,
     },
 };
 
@@ -570,27 +567,24 @@ where
 mod test {
     use std::{fmt::Debug, str::FromStr};
 
+    use moonlight_common_types::server::ServerVersion;
     use pem::Pem;
 
-    use crate::{
-        ServerVersion,
-        http::{
-            ClientIdentifier, ClientSecret, ServerIdentifier,
-            pair::{
-                PairPin, PairRequest, PairResponse, PairingCryptoBackend,
-                client::{ClientPairing, ClientPairingOutput},
-                phase1::{PairPhase1Request, PairPhase1Response},
-                phase2::{PairPhase2Request, PairPhase2Response},
-                phase3::{PairPhase3Request, PairPhase3Response},
-                phase4::{PairPhase4Request, PairPhase4Response},
-                phase5::PairPhase5Request,
-                test::{
-                    PAIR_CLIENT_CERTIFICATE_PEM, PAIR_CLIENT_PRIVATE_KEY_PEM,
-                    PAIR_SERVER_CERTIFICATE_PEM,
-                },
+    use crate::http::{
+        ClientIdentifier, ClientSecret, ServerIdentifier,
+        pair::{
+            PairPin, PairRequest, PairResponse, PairingCryptoBackend,
+            client::{ClientPairing, ClientPairingOutput},
+            phase1::{PairPhase1Request, PairPhase1Response},
+            phase2::{PairPhase2Request, PairPhase2Response},
+            phase3::{PairPhase3Request, PairPhase3Response},
+            phase4::{PairPhase4Request, PairPhase4Response},
+            phase5::PairPhase5Request,
+            test::{
+                PAIR_CLIENT_CERTIFICATE_PEM, PAIR_CLIENT_PRIVATE_KEY_PEM,
+                PAIR_SERVER_CERTIFICATE_PEM,
             },
         },
-        init_test,
     };
 
     fn test_pair_with<C>(crypto: C)

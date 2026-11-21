@@ -1,0 +1,28 @@
+[package]
+name = "moonlight-common-types"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+serde = { workspace = true, optional = true }
+
+uuid.workspace = true
+
+bitflags = "2.9.1"
+num = "0.4.3"
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+smallvec = "1.15.1"
+
+hex = "0.4.3"
+pem = "3.0.6"
+
+[features]
+__tracing_sensitive = []
+serde = ["dep:serde"]
+
+[lints]
+workspace = true
