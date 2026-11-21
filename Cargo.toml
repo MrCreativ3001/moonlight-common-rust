@@ -3,6 +3,7 @@ package.version = "0.1.0"
 package.license = "GPL-3.0-or-later"
 members = [
     "./",
+    "crates/proto",
     "crates/moonlight-common-sys",
     "bindings",
     "bindings/uniffi-bindgen",
