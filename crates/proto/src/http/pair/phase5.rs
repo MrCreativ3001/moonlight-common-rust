@@ -1,7 +1,6 @@
-use crate::{
-    error::Error,
-    http::{QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request},
-};
+use moonlight_common_types::error::Error;
+
+use crate::http::{QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PairPhase5Request {

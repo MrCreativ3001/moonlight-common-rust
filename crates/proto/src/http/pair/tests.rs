@@ -2,16 +2,19 @@ use std::str::FromStr;
 
 use pem::Pem;
 
-use crate::{
-    http::{
-        pair::{
-            phase1::PairPhase1Response, phase2::PairPhase2Response, phase3::PairPhase3Response,
-            phase4::PairPhase4Response,
-        },
-        test::test_response,
+use crate::http::{
+    pair::{
+        phase1::PairPhase1Response, phase2::PairPhase2Response, phase3::PairPhase3Response,
+        phase4::PairPhase4Response,
     },
-    init_test,
+    test::test_response,
 };
+
+macro_rules! init_test {
+    () => {
+        // TODO: maybe put something in here?
+    };
+}
 
 // Consts for testing the pair implementations
 // PIN: 6002

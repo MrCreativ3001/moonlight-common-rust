@@ -1,13 +1,14 @@
 use std::{fmt, str::FromStr};
 
+use moonlight_common_types::error::Error;
 use roxmltree::Document;
 
 use crate::{
-    error::{Error, parse_hex},
     http::{
         QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
         helper::parse_xml_root_node, pair::parse_xml_child_paired,
     },
+    parse::parse_hex,
 };
 
 #[derive(Debug, Clone, PartialEq)]

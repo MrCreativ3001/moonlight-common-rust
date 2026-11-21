@@ -10,11 +10,10 @@ use std::{
     sync::Arc,
 };
 
+use moonlight_common_types::{error::Error, server::ServerVersion};
 use roxmltree::Node;
 
 use crate::{
-    ServerVersion,
-    error::{Error, parse_i32},
     http::{
         ClientIdentifier, ClientSecret, Endpoint, QueryBuilder, QueryBuilderError, QueryMap,
         Request, ServerIdentifier, TextResponse,
@@ -27,6 +26,7 @@ use crate::{
             phase5::PairPhase5Request,
         },
     },
+    parse::parse_i32,
 };
 
 pub mod phase1;
@@ -38,7 +38,7 @@ pub mod phase5;
 pub mod client;
 
 #[cfg(test)]
-mod test;
+mod tests;
 
 /// A pin which contains four values in the range 0..10
 #[derive(Clone, Copy)]
