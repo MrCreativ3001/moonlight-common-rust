@@ -613,8 +613,8 @@ impl MoonlightStream {
     ) -> Result<(), Error> {
         unsafe {
             if let Some(err) = Self::send_event_error(LiSendMultiControllerEvent(
-                controller_number as c_short,
-                active_gamepads.bits() as c_short,
+                controller_number as _,
+                active_gamepads.bits() as _,
                 buttons.bits() as c_int,
                 left_trigger as c_uchar,
                 right_trigger as c_uchar,
