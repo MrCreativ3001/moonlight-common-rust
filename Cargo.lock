@@ -1106,7 +1106,6 @@ dependencies = [
  "cbc",
  "clap",
  "der",
- "fec-rs",
  "form_urlencoded",
  "getrandom 0.2.17",
  "gstreamer",
@@ -1125,11 +1124,8 @@ dependencies = [
  "pin-project-lite",
  "pkcs8",
  "rand",
- "roxmltree",
  "rsa",
  "rustls",
- "rusty_enet",
- "sans-io-time",
  "sdp-types",
  "serde",
  "sha1",
@@ -1156,6 +1152,20 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uniffi",
+]
+
+[[package]]
+name = "moonlight-common-proto"
+version = "0.1.0"
+dependencies = [
+ "fec-rs",
+ "form_urlencoded",
+ "roxmltree",
+ "rusty_enet",
+ "sans-io-time",
+ "thiserror",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -1511,10 +1521,6 @@ checksum = "8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934"
 dependencies = [
  "unicode-ident",
 ]
-
-[[package]]
-name = "proto"
-version = "0.1.0"
 
 [[package]]
 name = "quote"
