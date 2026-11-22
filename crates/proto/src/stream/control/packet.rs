@@ -1,10 +1,7 @@
 use std::{ops::Deref, time::Duration};
 
-use num::FromPrimitive;
-use tracing::{Level, instrument, trace, warn};
-
-use crate::{
-    ServerVersion,
+use moonlight_common_types::{
+    server::ServerVersion,
     stream::{
         control::{
             ActiveGamepads, BatteryState, CompactKeyStates, ControlPacketNotSupported,
@@ -12,10 +9,12 @@ use crate::{
             KeyFlags, KeyModifiers, MotionType, MouseButton, MouseButtonAction, PenButtons,
             ToolType, TouchEventType,
         },
-        proto::control::peer::PacketKind,
         video::{Primary, SunshineHdrMetadata},
     },
 };
+use tracing::{Level, instrument, trace, warn};
+
+use crate::stream::control::peer::PacketKind;
 
 // TODO: foundation sunshine has dynamic stream param change (e.g. resolution, fps, bitrate), this is very interesting especially for ml-web: https://github.com/AlkaidLab/foundation-sunshine/blob/cd5c146256128dac13a7cd0f30ec81d78290b84c/src/stream.cpp#L1296-L1428
 
@@ -172,6 +171,7 @@ impl Deref for RawControlPacketType {
 // - New values: https://games-on-whales.github.io/wolf/stable/protocols/control-specs.html
 // - Old Value: https://github.com/moonlight-stream/moonlight-common-c/blob/435bc6a5a4852c90cfb037de1378c0334ed36d8e/src/ControlStream.c#L146-L216
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct ControlPacketConfig {
     /// Required because some packets have version depedent data
     pub server_version: ServerVersion,

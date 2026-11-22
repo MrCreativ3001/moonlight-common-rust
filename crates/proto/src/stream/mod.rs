@@ -10,54 +10,38 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_types::{
+    error::Error,
+    server::ServerVersion,
+    stream::{
+        audio::{DEFAULT_AUDIO_PORT, OpusMultistreamConfig},
+        connection::{
+            HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings, RawHostFeatures,
+            StreamingConfig,
+        },
+        video::{DEFAULT_VIDEO_PORT, VideoCapabilities, VideoFormat, VideoSetup},
+    },
+};
 use thiserror::Error;
 use tracing::{Level, debug, info, instrument, warn};
 
 use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    error::Error,
-    server::ServerVersion,
+    crypto::{CryptoBackend, disabled::DisabledCryptoBackend},
     stream::{
-        EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
-        RawHostFeatures, StreamingConfig,
-        audio::{AudioConfig, OpusMultistreamConfig},
-        proto::{
-            audio::stream::{AudioStream, AudioStreamConfig},
-            control::{
-                packet::ControlPacket,
-                peer::ControlEncryptionMethod,
-                stream::{ControlStream, ControlStreamConfig},
+        audio::stream::{AudioStream, AudioStreamConfig},
+        control::stream::ControlStream,
+        ip_addr::is_private_network_address,
+        microphone::foundation::{FoundationMicStream, rtsp::RtspSetupFoundationMicResponse},
+        rtsp::{
+            client::{RtspClient, RtspClientConfig, RtspClientError, RtspOutput},
+            moonlight::{
+                RtspDescribeResponse, RtspOptionsRequest, RtspSetupAudioRequest,
+                RtspSetupAudioResponse, RtspSetupControlResponse, RtspSetupVideoResponse,
             },
-            crypto::CryptoBackend,
-            ip_addr::is_private_network_address,
-            microphone::foundation::{
-                FOUNDATION_DEFAULT_MIC_PORT, FoundationMicStream, FoundationMicStreamConfig,
-                rtsp::{RtspSetupFoundationMicRequest, RtspSetupFoundationMicResponse},
-            },
-            rtsp::{
-                client::{RtspClient, RtspClientConfig, RtspClientError, RtspInput, RtspOutput},
-                moonlight::{
-                    DEFAULT_AUDIO_PORT, RtspAnnounceRequest, RtspDescribeRequest,
-                    RtspDescribeResponse, RtspOptionsRequest, RtspPlayRequest,
-                    RtspSetupAudioRequest, RtspSetupAudioResponse, RtspSetupControlRequest,
-                    RtspSetupControlResponse, RtspSetupVideoRequest, RtspSetupVideoResponse,
-                },
-                raw::{RtspAddr, RtspAddrParseError},
-            },
-            sdp::{
-                client::{ClientSdp, MoonlightFeatureFlags, SunshineEncryptionFlags},
-                server::ServerSdp,
-            },
-            video::{
-                depayloader::VideoDepayloaderConfig,
-                sdp_packet_size_into_actual_packet_size,
-                stream::{VideoStream, VideoStreamConfig},
-            },
+            raw::{RtspAddr, RtspAddrParseError},
         },
-        video::{
-            DEFAULT_VIDEO_PORT, ServerCodecModeSupport, VideoCapabilities, VideoFormat,
-            VideoFormats, VideoSetup,
-        },
+        sdp::client::ClientSdp,
+        video::stream::VideoStream,
     },
 };
 
@@ -76,9 +60,6 @@ pub mod video;
 pub mod runtime;
 
 pub mod rtsp;
-pub mod sdp;
-
-pub mod packet;
 
 mod enet;
 pub(crate) mod fec;

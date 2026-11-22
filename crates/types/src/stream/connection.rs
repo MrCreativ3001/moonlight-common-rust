@@ -4,10 +4,6 @@ use std::ops::Deref;
 use bitflags::bitflags;
 use num_derive::FromPrimitive;
 
-use crate::stream::bindings::{
-    ENCFLG_ALL, ENCFLG_AUDIO, ENCFLG_NONE, ENCFLG_VIDEO, LI_FF_CONTROLLER_TOUCH_EVENTS,
-    LI_FF_PEN_TOUCH_EVENTS, STREAM_CFG_AUTO, STREAM_CFG_LOCAL, STREAM_CFG_REMOTE,
-};
 use crate::{
     error::Error,
     server::{ServerVersion, apollo::ApolloPermissions},
@@ -18,6 +14,10 @@ use crate::{
             ColorRange, ColorSpace, ServerCodecModeSupport, SunshineHdrMetadata, VideoFormats,
         },
     },
+};
+use moonlight_common_internal::bindings::{
+    ENCFLG_ALL, ENCFLG_AUDIO, ENCFLG_NONE, ENCFLG_VIDEO, LI_FF_CONTROLLER_TOUCH_EVENTS,
+    LI_FF_PEN_TOUCH_EVENTS, STREAM_CFG_AUTO, STREAM_CFG_LOCAL, STREAM_CFG_REMOTE,
 };
 
 #[derive(Clone, Copy, PartialEq)]

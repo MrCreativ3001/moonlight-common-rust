@@ -1,0 +1,15 @@
+[package]
+name = "moonlight-common-internal"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+pem.workspace = true
+uuid.workspace = true
+hex.workspace = true
+
+[lints]
+workspace = true

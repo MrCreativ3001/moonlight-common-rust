@@ -3,17 +3,12 @@ use std::{
     ffi::NulError,
     fmt::{self, Display},
     io,
-    net::{Ipv4Addr, Ipv6Addr},
-    str::FromStr,
 };
 
-use pem::Pem;
 use thiserror::Error;
-use uuid::Uuid;
 
 use crate::{
-    mac::MacAddress,
-    server::{ServerState, ServerVersion},
+    server::ServerVersion,
     stream::control::PacketSendError,
 };
 

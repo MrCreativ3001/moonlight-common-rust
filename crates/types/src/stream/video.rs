@@ -4,7 +4,8 @@ use std::{
     time::Duration,
 };
 
-use crate::stream::bindings::{
+use bitflags::bitflags;
+use moonlight_common_internal::bindings::{
     BUFFER_TYPE_PICDATA, BUFFER_TYPE_PPS, BUFFER_TYPE_SPS, BUFFER_TYPE_VPS, COLOR_RANGE_FULL,
     COLOR_RANGE_LIMITED, COLORSPACE_REC_601, COLORSPACE_REC_709, COLORSPACE_REC_2020, DR_NEED_IDR,
     DR_OK, FRAME_TYPE_IDR, FRAME_TYPE_PFRAME, SCM_AV1_HIGH8_444, SCM_AV1_HIGH10_444, SCM_AV1_MAIN8,
@@ -16,7 +17,6 @@ use crate::stream::bindings::{
     VIDEO_FORMAT_MASK_AV1, VIDEO_FORMAT_MASK_H264, VIDEO_FORMAT_MASK_H265,
     VIDEO_FORMAT_MASK_YUV444,
 };
-use bitflags::bitflags;
 use num_derive::FromPrimitive;
 use smallvec::SmallVec;
 

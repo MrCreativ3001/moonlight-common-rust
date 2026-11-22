@@ -1,12 +1,12 @@
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use moonlight_common_types::server::ServerVersion;
 use sans_io_time::Instant;
 use tracing::{debug, info};
 
 use crate::{
-    ServerVersion,
     crypto::disabled::DisabledCryptoBackend,
-    stream::proto::{
+    stream::{
         control::{
             packet::{ControlPacket, ControlPacketConfig, EnetChannel, TerminationReason},
             peer::{

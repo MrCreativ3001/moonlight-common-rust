@@ -4,9 +4,10 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_types::error::Error;
 use tracing::warn;
 
-use crate::error::{Error, parse_ipv4, parse_ipv6, parse_u16, parse_u32};
+use crate::parse::{parse_ipv4, parse_ipv6, parse_u16, parse_u32};
 
 pub mod client;
 pub mod server;
@@ -340,7 +341,7 @@ impl Display for Sdp {
 mod test {
     use std::net::Ipv4Addr;
 
-    use crate::stream::proto::sdp::{
+    use crate::stream::sdp::{
         Sdp, SdpAttribute, SdpMedia, SdpMediaType, SdpNetworkType, SdpOrigin, sdp_attr,
     };
 

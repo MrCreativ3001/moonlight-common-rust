@@ -4,33 +4,31 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_types::{
+    error::Error,
+    stream::{
+        connection::AesKey,
+        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
+    },
+};
 use rusty_enet::{Packet, PeerID, PeerState};
 use sans_io_time::Instant;
 use tracing::{Level, debug, instrument, trace, warn};
 
-use crate::{
-    error::Error,
-    stream::{
-        AesKey,
-        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
-        proto::{
-            DynCryptoBackend,
-            control::{
-                encryption::{
-                    decrypt_clientbound_control_packet_into,
-                    decrypt_serverbound_control_packet_into,
-                    encrypt_clientbound_control_packet_into,
-                    encrypt_serverbound_control_packet_into,
-                },
-                packet::{
-                    ControlPacket, ControlPacketConfig, EncryptedControlHeader, EnetChannel,
-                    PacketDirection,
-                },
-            },
-            enet::{EnetConfig, EnetEvent, EnetHost},
-            runtime::{Receive, Transmit, UdpStream},
+use crate::stream::{
+    DynCryptoBackend,
+    control::{
+        encryption::{
+            decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
+            encrypt_clientbound_control_packet_into, encrypt_serverbound_control_packet_into,
+        },
+        packet::{
+            ControlPacket, ControlPacketConfig, EncryptedControlHeader, EnetChannel,
+            PacketDirection,
         },
     },
+    enet::{EnetConfig, EnetEvent, EnetHost},
+    runtime::{Receive, Transmit, UdpStream},
 };
 
 #[cfg(test)]

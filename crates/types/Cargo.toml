@@ -5,6 +5,8 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
+moonlight-common-internal.workspace = true
+
 thiserror.workspace = true
 
 serde = { workspace = true, optional = true }

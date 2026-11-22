@@ -1,12 +1,11 @@
-use crate::stream::{
-    control::{
-        ActiveGamepads, ControllerButtons, ControllerCapabilities, ControllerType, KeyAction,
-        KeyCode, KeyFlags, KeyModifiers, MouseButton, MouseButtonAction,
-    },
-    proto::control::{
-        input_batcher::{ClientInputEvent, InputBatcher},
-        packet::ControlPacket,
-    },
+use moonlight_common_types::stream::control::{
+    ActiveGamepads, ControllerButtons, ControllerCapabilities, ControllerType, KeyAction, KeyCode,
+    KeyFlags, KeyModifiers, MouseButton, MouseButtonAction,
+};
+
+use crate::stream::control::{
+    input_batcher::{ClientInputEvent, InputBatcher},
+    packet::ControlPacket,
 };
 
 #[test]

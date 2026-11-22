@@ -1155,6 +1155,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonlight-common-internal"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "pem",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "moonlight-common-proto"
 version = "0.1.0"
 dependencies = [
@@ -1162,11 +1172,13 @@ dependencies = [
  "fec-rs",
  "form_urlencoded",
  "hex",
+ "moonlight-common-internal",
  "moonlight-common-types",
  "pem",
  "roxmltree",
  "rusty_enet",
  "sans-io-time",
+ "smallvec",
  "thiserror",
  "tracing",
  "uuid",
@@ -1188,6 +1200,7 @@ version = "0.1.0"
 dependencies = [
  "bitflags",
  "hex",
+ "moonlight-common-internal",
  "num",
  "num-derive",
  "num-traits",

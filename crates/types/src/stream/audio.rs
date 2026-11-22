@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::stream::bindings::AUDIO_CONFIGURATION_MAX_CHANNEL_COUNT;
+use moonlight_common_internal::bindings::AUDIO_CONFIGURATION_MAX_CHANNEL_COUNT;
 use thiserror::Error;
 
 // https://github.com/moonlight-stream/moonlight-common-c/blob/3a377e7d7be7776d68a57828ae22283144285f90/src/RtspConnection.c#L1179

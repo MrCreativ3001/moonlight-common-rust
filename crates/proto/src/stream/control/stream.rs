@@ -6,34 +6,33 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_types::{
+    error::Error,
+    server::{ServerVersion, apollo::ApolloPermissions},
+    stream::{
+        connection::AesKey,
+        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
+    },
+};
 use sans_io_time::Instant;
 
 use tracing::{Level, debug, info, instrument, trace, warn};
 
-use crate::{
-    ServerVersion,
-    error::Error,
-    http::server_info::ApolloPermissions,
-    stream::{
-        AesKey,
-        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
-        proto::{
-            DynCryptoBackend,
-            control::{
-                input_batcher::{ClientInputEvent, InputBatcher},
-                packet::{
-                    ControlPacket, ControlPacketConfig, EnetChannel, PERIODIC_PING_INTERVAL,
-                    PERIODIC_PING_VERSION,
-                },
-                peer::{
-                    ControlConnectConfig, ControlEncryptionMethod, ControlHost, ControlHostConfig,
-                    ControlHostEvent, ControlPeerConfig, ControlPeerId, ControlPeerRole,
-                },
-            },
-            runtime::{Receive, Transmit, UdpStream},
-            soonest,
+use crate::stream::{
+    DynCryptoBackend,
+    control::{
+        input_batcher::{ClientInputEvent, InputBatcher},
+        packet::{
+            ControlPacket, ControlPacketConfig, EnetChannel, PERIODIC_PING_INTERVAL,
+            PERIODIC_PING_VERSION,
+        },
+        peer::{
+            ControlConnectConfig, ControlEncryptionMethod, ControlHost, ControlHostConfig,
+            ControlHostEvent, ControlPeerConfig, ControlPeerId, ControlPeerRole,
         },
     },
+    runtime::{Receive, Transmit, UdpStream},
+    soonest,
 };
 
 /// References:
