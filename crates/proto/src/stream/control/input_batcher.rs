@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use moonlight_common_internal::bindings::{LI_ROT_UNKNOWN, LI_TILT_UNKNOWN};
 use moonlight_common_types::stream::control::{
     ActiveGamepads, CompactKeyStates, ControllerButtons, ControllerCapabilities, ControllerType,
     KeyAction, KeyCode, KeyFlags, KeyModifiers, MouseButton, MouseButtonAction, PenButtons,

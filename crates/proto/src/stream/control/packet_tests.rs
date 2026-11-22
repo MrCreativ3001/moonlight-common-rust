@@ -1,20 +1,26 @@
-use crate::{
-    ServerVersion, init_test,
+use moonlight_common_types::{
+    server::ServerVersion,
     stream::{
         control::{
             ActiveGamepads, BatteryState, CompactKeyStates, ControllerButtons,
             ControllerCapabilities, ControllerType, KeyAction, KeyCode, KeyFlags, KeyModifiers,
             MotionType, MouseButton, MouseButtonAction, PenButtons, ToolType, TouchEventType,
         },
-        proto::control::packet::{
-            ControlPacket, ControlPacketConfig, ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH,
-            ENCRYPTED_CONTROL_PACKET_TYPE, EncryptedControlHeader, MC_HEADER_B, MC_MID_B,
-            MC_TAIL_A, MC_TAIL_B, PacketDirection, RawControlPacketType, TerminationReason,
-        },
         video::{Primary, SunshineHdrMetadata},
     },
-    test::init_test,
 };
+
+use crate::stream::control::packet::{
+    ControlPacket, ControlPacketConfig, ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH,
+    ENCRYPTED_CONTROL_PACKET_TYPE, EncryptedControlHeader, MC_HEADER_B, MC_MID_B, MC_TAIL_A,
+    MC_TAIL_B, PacketDirection, RawControlPacketType, TerminationReason,
+};
+
+macro_rules! init_test {
+    () => {
+        // TODO: maybe do something?
+    };
+}
 
 #[test]
 fn test_encrypted_control_header_serialization() {
@@ -220,7 +226,7 @@ fn loss_stats() {
 
 #[test]
 fn frame_stats() {
-    init_test();
+    init_test!();
 
     test_packet(
         PacketDirection::ServerBound,
@@ -235,7 +241,7 @@ fn frame_stats() {
 
 #[test]
 fn frame_fec() {
-    init_test();
+    init_test!();
 
     test_packet(
         PacketDirection::ServerBound,
