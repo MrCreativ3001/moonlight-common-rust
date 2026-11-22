@@ -1,8 +1,8 @@
 use sans_io_time::Instant;
 
-use crate::stream::proto::{
+use crate::stream::ping::{
     packet::{SunshinePing, SunshinePingPacket},
-    ping::{LEGACY_PING, PING_RETRY_TIMEOUT, PingSender, PingSenderConfig},
+    sender::{LEGACY_PING, PING_RETRY_TIMEOUT, PingSender, PingSenderConfig},
 };
 
 #[test]

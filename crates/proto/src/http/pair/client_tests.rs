@@ -1,12 +1,12 @@
 use std::str::FromStr;
 
-use moonlight_common_types::server::ServerVersion;
+use moonlight_common_types::{error::Error, server::ServerVersion};
 use pem::Pem;
 
 use crate::http::{
     ClientIdentifier, ClientSecret, ServerIdentifier,
     pair::{
-        PairPin, PairRequest, PairResponse, PairingCryptoBackend,
+        HashAlgorithm, PairPin, PairRequest, PairResponse, PairingCryptoBackend,
         client::{ClientPairing, ClientPairingOutput},
         phase1::{PairPhase1Request, PairPhase1Response},
         phase2::{PairPhase2Request, PairPhase2Response},
@@ -19,10 +19,53 @@ use crate::http::{
     },
 };
 
-fn test_pair_with<C>(crypto: C)
-where
-    C: PairingCryptoBackend,
-{
+struct TestBackend;
+
+impl PairingCryptoBackend for TestBackend {
+    fn generate_client_identity(&self) -> Result<(ClientIdentifier, ClientSecret), Error> {
+        unimplemented!()
+    }
+
+    fn hash(&self, algorithm: HashAlgorithm, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
+        todo!()
+    }
+
+    fn random_bytes(&self, data: &mut [u8]) -> Result<(), Error> {
+        unimplemented!()
+    }
+
+    fn encrypt_aes(&self, key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error> {
+        todo!()
+    }
+
+    fn decrypt_aes(&self, key: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
+        todo!()
+    }
+
+    fn client_signature(&self, client_certificate: &ClientIdentifier) -> Result<Vec<u8>, Error> {
+        todo!()
+    }
+
+    fn server_signature(&self, server_certificate: &ServerIdentifier) -> Result<Vec<u8>, Error> {
+        todo!()
+    }
+
+    fn verify_signature(
+        &self,
+        server_secret: &[u8],
+        server_signature: &[u8],
+        server_certificate: &ServerIdentifier,
+    ) -> Result<bool, Error> {
+        todo!()
+    }
+
+    fn sign_data(&self, private_key: &ClientSecret, data: &[u8]) -> Result<Vec<u8>, Error> {
+        todo!()
+    }
+}
+
+#[test]
+fn pair_success() {
     let pin = PairPin::new(6, 0, 0, 2).unwrap();
     let device_name = "roth".to_string();
 
@@ -45,7 +88,7 @@ where
         salt,
         challenge,
         client_pair_secret,
-        crypto,
+        TestBackend,
     )
     .unwrap();
 
@@ -136,24 +179,4 @@ where
 
     // Success
     assert_eq!(pairing.poll_output().unwrap(), ClientPairingOutput::Success);
-}
-
-#[cfg(feature = "openssl")]
-#[test]
-fn pair_openssl() {
-    use crate::crypto::openssl::OpenSSLCryptoBackend;
-
-    init_test!();
-
-    test_pair_with(OpenSSLCryptoBackend);
-}
-
-#[cfg(feature = "rustcrypto")]
-#[test]
-fn pair_rustcrypto() {
-    use crate::crypto::rustcrypto::RustCryptoBackend;
-
-    init_test!();
-
-    test_pair_with(RustCryptoBackend);
 }

@@ -1,18 +1,17 @@
 use std::{sync::Arc, time::Duration};
 
+use moonlight_common_types::stream::connection::{AesIv, AesKey, SunshineEncryption};
+
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        AesIv, AesKey,
-        proto::{
-            DynCryptoBackend,
-            audio::{
-                packet::{
-                    AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
-                    RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
-                },
-                payloader::{AudioPayloader, AudioPayloaderConfig},
+        DynCryptoBackend,
+        audio::{
+            packet::{
+                AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
+                RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
             },
+            payloader::{AudioPayloader, AudioPayloaderConfig},
         },
     },
 };
@@ -358,7 +357,10 @@ fn nofec_sunshine_encrypted(crypto: DynCryptoBackend) {
         AudioPayloaderConfig {
             fec: true,
             frame_len: SUNSHINE_ENC_EXPECTED1.len(),
-            encryption: Some((SUNSHINE_ENC_KEY, SUNSHINE_ENC_IV)),
+            encryption: Some(SunshineEncryption {
+                aes_key: SUNSHINE_ENC_KEY,
+                aes_iv: SUNSHINE_ENC_IV,
+            }),
         },
         crypto,
     );

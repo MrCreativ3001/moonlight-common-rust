@@ -5,33 +5,32 @@ use std::{
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
+use moonlight_common_types::{
+    error::Error,
+    stream::{audio::AudioFrame, connection::SunshineEncryption},
+};
 use thiserror::Error;
 
+use tracing::{Level, debug_span, info, instrument, trace, warn};
+
 use crate::{
-    error::Error,
+    crypto::round_to_pkcs7_safe_len,
     stream::{
-        SunshineEncryption,
-        audio::AudioFrame,
-        proto::{
-            DynCryptoBackend,
-            audio::{
-                create_audio_reed_solomon,
-                packet::{
-                    AudioFecHeader, INVALID_OPUS_HEADER, RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_HEADER,
-                    RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
-                    RtpAudioHeader,
-                },
+        DynCryptoBackend,
+        audio::{
+            create_audio_reed_solomon,
+            packet::{
+                AudioFecHeader, INVALID_OPUS_HEADER, RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_HEADER,
+                RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
+                RtpAudioHeader,
             },
-            crypto::{CryptoBackend, round_to_pkcs7_safe_len},
         },
     },
 };
 
-use tracing::{Level, debug_span, info, instrument, trace, warn};
-
 #[cfg(test)]
 #[path = "./depayloader_tests.rs"]
-mod depayloader_tests;
+mod tests;
 
 #[derive(Debug, Error)]
 pub enum AudioDepayloaderError {

@@ -5,14 +5,14 @@ use sans_io_time::Instant;
 
 use tracing::{Level, instrument, trace};
 
-use crate::stream::proto::packet::{SunshinePing, SunshinePingPacket};
+use crate::stream::ping::packet::{SunshinePing, SunshinePingPacket};
 
 const PING_RETRY_TIMEOUT: Duration = Duration::from_millis(500);
 const LEGACY_PING: &[u8] = &[0x50, 0x49, 0x4E, 0x47];
 
 #[cfg(test)]
-#[path = "./ping_tests.rs"]
-mod ping_tests;
+#[path = "./sender_tests.rs"]
+mod tests;
 
 #[derive(Debug)]
 pub struct PingSenderConfig {

@@ -2,35 +2,32 @@ use std::{array, collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
+use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
 use thiserror::Error;
 
 use crate::{
-    error::Error,
+    crypto::round_to_pkcs7_safe_len,
     stream::{
-        AesIv, AesKey,
-        proto::{
-            DynCryptoBackend,
-            audio::{
-                create_audio_reed_solomon,
-                packet::{
-                    AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
-                    RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
-                },
+        DynCryptoBackend,
+        audio::{
+            create_audio_reed_solomon,
+            packet::{
+                AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
+                RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
             },
-            crypto::{CryptoBackend, round_to_pkcs7_safe_len},
         },
     },
 };
 
 #[cfg(test)]
 #[path = "./payloader_tests.rs"]
-mod payloader_tests;
+mod tests;
 
 pub struct AudioPayloaderConfig {
     pub fec: bool,
     /// The size of one opus frame in bytes
     pub frame_len: usize,
-    pub encryption: Option<(AesKey, AesIv)>,
+    pub encryption: Option<SunshineEncryption>,
 }
 
 #[derive(Debug, Error)]
@@ -52,7 +49,7 @@ pub struct AudioPayloader {
     crypto_backend: DynCryptoBackend,
     reed_solomon: Option<ReedSolomon>,
     frame_len: usize,
-    encryption: Option<(AesKey, AesIv)>,
+    encryption: Option<SunshineEncryption>,
     // payloading
     base_timestamp: u32,
     sequence_number: u16,
@@ -102,16 +99,17 @@ impl AudioPayloader {
         );
 
         let payload = &mut packet[RtpAudioHeader::SIZE..];
-        let payload_len = if let Some((aes_key, aes_iv)) = self.encryption {
+        let payload_len = if let Some(encryption) = self.encryption {
             let mut iv = [0u8; 16];
             iv[0..4].copy_from_slice(
-                &aes_iv
+                &encryption
+                    .aes_iv
                     .wrapping_add(self.sequence_number as u32)
                     .to_be_bytes(),
             );
 
             self.crypto_backend
-                .encrypt_aes_cbc(&aes_key, &iv, frame, payload)?
+                .encrypt_aes_cbc(&encryption.aes_key, &iv, frame, payload)?
         } else {
             payload[0..self.frame_len].copy_from_slice(frame);
             frame.len()

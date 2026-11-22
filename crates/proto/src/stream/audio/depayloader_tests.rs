@@ -1,15 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
 use bytes::Bytes;
+use moonlight_common_types::stream::audio::AudioFrame;
 
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        audio::AudioFrame,
-        proto::audio::{
-            depayloader::{AudioDepayloader, AudioDepayloaderConfig},
-            payloader::{AudioPayloader, AudioPayloaderConfig},
-        },
+    stream::audio::{
+        depayloader::{AudioDepayloader, AudioDepayloaderConfig},
+        payloader::{AudioPayloader, AudioPayloaderConfig},
     },
 };
 

@@ -1,5 +1,12 @@
 use bytes::Bytes;
 use core::fmt;
+use moonlight_common_types::{
+    error::Error,
+    stream::{
+        audio::{AudioFrame, OpusMultistreamConfig},
+        connection::SunshineEncryption,
+    },
+};
 use sans_io_time::Instant;
 use std::{
     collections::VecDeque,
@@ -13,18 +20,15 @@ use tracing::{Level, debug, info, instrument, trace};
 
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
-    error::Error,
     stream::{
-        SunshineEncryption,
-        audio::{AudioFrame, OpusMultistreamConfig},
-        proto::{
-            DynCryptoBackend,
-            audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
+        DynCryptoBackend,
+        audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
+        ping::{
             packet::SunshinePing,
-            ping::{PingSender, PingSenderConfig},
-            runtime::{Receive, Transmit, UdpStream},
-            soonest,
+            sender::{PingSender, PingSenderConfig},
         },
+        runtime::{Receive, Transmit, UdpStream},
+        soonest,
     },
 };
 

@@ -4,20 +4,18 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_types::stream::audio::OpusMultistreamConfig;
 use sans_io_time::Instant;
 
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        audio::OpusMultistreamConfig,
-        proto::{
-            audio::{
-                payloader::{AudioPayloader, AudioPayloaderConfig},
-                stream::{AudioStream, AudioStreamConfig},
-            },
-            ping::{PingSender, PingSenderConfig},
-            runtime::{Receive, Transmit, UdpStream, drive_until},
+        audio::{
+            payloader::{AudioPayloader, AudioPayloaderConfig},
+            stream::{AudioStream, AudioStreamConfig},
         },
+        ping::sender::{PingSender, PingSenderConfig},
+        runtime::{Receive, Transmit, drive_until},
     },
 };
 

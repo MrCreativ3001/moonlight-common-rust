@@ -1158,6 +1158,7 @@ dependencies = [
 name = "moonlight-common-proto"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "fec-rs",
  "form_urlencoded",
  "hex",

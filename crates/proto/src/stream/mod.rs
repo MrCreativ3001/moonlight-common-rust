@@ -69,7 +69,6 @@ use crate::{
 
 pub mod audio;
 pub mod control;
-pub mod crypto;
 pub mod microphone;
 pub mod ping;
 pub mod video;
