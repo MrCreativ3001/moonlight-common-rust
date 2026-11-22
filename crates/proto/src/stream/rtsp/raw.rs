@@ -6,7 +6,7 @@ use std::{
 };
 use thiserror::Error;
 
-use crate::stream::proto::rtsp::client::RtspClientError;
+use crate::stream::rtsp::client::RtspClientError;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum RtspCommand {

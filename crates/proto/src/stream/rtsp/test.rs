@@ -3,16 +3,15 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_types::stream::connection::AesKey;
+
 use crate::stream::{
-    AesKey,
-    proto::{
-        DynCryptoBackend,
-        rtsp::{
-            client::{RtspClient, RtspClientConfig, RtspInput, RtspOutput},
-            raw::{
-                RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
-                RtspResponseMessage,
-            },
+    DynCryptoBackend,
+    rtsp::{
+        client::{RtspClient, RtspClientConfig, RtspInput, RtspOutput},
+        raw::{
+            RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
+            RtspResponseMessage,
         },
     },
 };

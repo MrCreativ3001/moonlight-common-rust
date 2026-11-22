@@ -2,22 +2,19 @@
 
 use std::{mem::swap, net::SocketAddr, str::Utf8Error, sync::Arc};
 
+use moonlight_common_types::{error::Error, stream::connection::AesKey};
 use thiserror::Error;
 use tracing::{Level, debug, instrument, trace, warn};
 
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
-    error::Error,
     stream::{
-        AesKey,
-        proto::{
-            DynCryptoBackend,
-            rtsp::{
-                encryption::{decrypt_server_rtsp_message_into, encrypt_client_rtsp_message_into},
-                packet::RtspEncryptionHeader,
-                raw::{
-                    ParseRtspResponseError, RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse,
-                },
+        DynCryptoBackend,
+        rtsp::{
+            encryption::{decrypt_server_rtsp_message_into, encrypt_client_rtsp_message_into},
+            packet::RtspEncryptionHeader,
+            raw::{
+                ParseRtspResponseError, RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse,
             },
         },
     },

@@ -2,17 +2,19 @@
 
 use std::str::FromStr;
 
+use moonlight_common_internal::parsing::parse_u32;
+use moonlight_common_types::{
+    error::Error,
+    server::ServerVersion,
+    stream::sdp::{client::ClientSdp, server::ServerSdp},
+};
 use tracing::warn;
 
-use crate::{
-    ServerVersion,
-    error::{Error, parse_u32},
-    stream::proto::{
-        packet::{SUNSHINE_PING_PAYLOAD_SIZE, SunshinePing},
-        rtsp::raw::{
-            RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
-        },
-        sdp::{Sdp, client::ClientSdp, server::ServerSdp},
+use crate::stream::{
+    Sdp,
+    ping::packet::{SUNSHINE_PING_PAYLOAD_SIZE, SunshinePing},
+    rtsp::raw::{
+        RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
     },
 };
 

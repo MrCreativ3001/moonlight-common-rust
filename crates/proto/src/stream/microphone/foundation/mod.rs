@@ -7,22 +7,15 @@
 
 use std::{convert::Infallible, net::SocketAddr, time::Duration};
 
+use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
 use sans_io_time::Instant;
 
 use tracing::{Level, instrument};
 
-use crate::{
-    error::Error,
-    stream::{
-        SunshineEncryption,
-        proto::{
-            DynCryptoBackend,
-            microphone::foundation::payloader::{
-                FoundationMicPayloader, FoundationMicPayloaderConfig,
-            },
-            runtime::{Receive, Transmit, UdpStream},
-        },
-    },
+use crate::stream::{
+    DynCryptoBackend,
+    microphone::foundation::payloader::{FoundationMicPayloader, FoundationMicPayloaderConfig},
+    runtime::{Receive, Transmit, UdpStream},
 };
 
 /// References:

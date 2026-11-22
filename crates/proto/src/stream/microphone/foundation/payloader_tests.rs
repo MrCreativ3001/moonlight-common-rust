@@ -1,18 +1,17 @@
 use std::{sync::Arc, time::Duration};
 
+use moonlight_common_types::stream::connection::{AesIv, AesKey, SunshineEncryption};
+
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        AesIv, AesKey, SunshineEncryption,
-        proto::{
-            DynCryptoBackend,
-            microphone::foundation::{
-                packet::{
-                    FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_MAGIC,
-                    FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
-                },
-                payloader::{FoundationMicPayloader, FoundationMicPayloaderConfig},
+        DynCryptoBackend,
+        microphone::foundation::{
+            packet::{
+                FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS,
+                FoundationMicHeader,
             },
+            payloader::{FoundationMicPayloader, FoundationMicPayloaderConfig},
         },
     },
 };

@@ -1,12 +1,10 @@
-use crate::{
-    ServerVersion,
-    error::Error,
-    stream::proto::{
-        packet::SunshinePing,
-        rtsp::{
-            moonlight::{RtspSetupRequest, RtspSetupResponse},
-            raw::{RtspAddr, RtspRequest, RtspResponse},
-        },
+use moonlight_common_types::{error::Error, server::ServerVersion};
+
+use crate::stream::{
+    ping::packet::SunshinePing,
+    rtsp::{
+        moonlight::{RtspSetupRequest, RtspSetupResponse},
+        raw::{RtspAddr, RtspRequest, RtspResponse},
     },
 };
 

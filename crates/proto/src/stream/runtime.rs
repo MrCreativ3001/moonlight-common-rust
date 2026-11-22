@@ -1,9 +1,8 @@
 use std::net::SocketAddr;
 
 use bytes::Bytes;
+use moonlight_common_types::error::Error;
 use sans_io_time::Instant;
-
-use crate::error::Error;
 
 #[derive(Debug, PartialEq)]
 pub struct Transmit {

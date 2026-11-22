@@ -1,19 +1,16 @@
 use std::{collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
+use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
 use thiserror::Error;
 
 use crate::{
-    error::Error,
+    crypto::round_to_pkcs7_safe_len,
     stream::{
-        SunshineEncryption,
-        proto::{
-            DynCryptoBackend,
-            crypto::{CryptoBackend, round_to_pkcs7_safe_len},
-            microphone::foundation::packet::{
-                FOUNDATION_MAX_MIC_PACKET_SIZE, FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_IV_LEN,
-                FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
-            },
+        DynCryptoBackend,
+        microphone::foundation::packet::{
+            FOUNDATION_MAX_MIC_PACKET_SIZE, FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_IV_LEN,
+            FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
         },
     },
 };

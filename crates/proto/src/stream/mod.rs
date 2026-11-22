@@ -10,16 +10,21 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_internal::ports::{DEFAULT_AUDIO_PORT, DEFAULT_VIDEO_PORT};
 use moonlight_common_types::{
     error::Error,
     server::ServerVersion,
     stream::{
-        audio::{DEFAULT_AUDIO_PORT, OpusMultistreamConfig},
+        audio::{AudioConfig, OpusMultistreamConfig},
         connection::{
-            HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings, RawHostFeatures,
-            StreamingConfig,
+            EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
+            RawHostFeatures, StreamingConfig,
         },
-        video::{DEFAULT_VIDEO_PORT, VideoCapabilities, VideoFormat, VideoSetup},
+        sdp::{
+            client::{ClientSdp, MoonlightFeatureFlags, SunshineEncryptionFlags},
+            server::ServerSdp,
+        },
+        video::{ServerCodecModeSupport, VideoCapabilities, VideoFormat, VideoFormats, VideoSetup},
     },
 };
 use thiserror::Error;
@@ -29,19 +34,31 @@ use crate::{
     crypto::{CryptoBackend, disabled::DisabledCryptoBackend},
     stream::{
         audio::stream::{AudioStream, AudioStreamConfig},
-        control::stream::ControlStream,
+        control::{
+            packet::ControlPacket,
+            peer::ControlEncryptionMethod,
+            stream::{ControlStream, ControlStreamConfig},
+        },
         ip_addr::is_private_network_address,
-        microphone::foundation::{FoundationMicStream, rtsp::RtspSetupFoundationMicResponse},
+        microphone::foundation::{
+            FOUNDATION_DEFAULT_MIC_PORT, FoundationMicStream, FoundationMicStreamConfig,
+            rtsp::{RtspSetupFoundationMicRequest, RtspSetupFoundationMicResponse},
+        },
         rtsp::{
-            client::{RtspClient, RtspClientConfig, RtspClientError, RtspOutput},
+            client::{RtspClient, RtspClientConfig, RtspClientError, RtspInput, RtspOutput},
             moonlight::{
-                RtspDescribeResponse, RtspOptionsRequest, RtspSetupAudioRequest,
-                RtspSetupAudioResponse, RtspSetupControlResponse, RtspSetupVideoResponse,
+                RtspAnnounceRequest, RtspDescribeRequest, RtspDescribeResponse, RtspOptionsRequest,
+                RtspPlayRequest, RtspSetupAudioRequest, RtspSetupAudioResponse,
+                RtspSetupControlRequest, RtspSetupControlResponse, RtspSetupVideoRequest,
+                RtspSetupVideoResponse,
             },
             raw::{RtspAddr, RtspAddrParseError},
         },
-        sdp::client::ClientSdp,
-        video::stream::VideoStream,
+        video::{
+            depayloader::VideoDepayloaderConfig,
+            sdp_packet_size_into_actual_packet_size,
+            stream::{VideoStream, VideoStreamConfig},
+        },
     },
 };
 

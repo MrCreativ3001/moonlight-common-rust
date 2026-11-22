@@ -7,17 +7,13 @@ use std::{
 };
 
 use bytes::Bytes;
+use moonlight_common_types::error::Error;
 use rusty_enet::{
     Address, Event, Host, HostSettings, MTU_MAX, PacketReceived, Peer, PeerID, ReadWrite, Socket,
     SocketOptions,
 };
 use sans_io_time::Instant;
 use tracing::{debug, trace};
-
-use crate::{
-    error::Error,
-    stream::{control::PacketSendError, proto::runtime::Transmit},
-};
 
 // TODO: dynamically set timeout, see https://github.com/jabuwu/rusty_enet/issues/4
 // TODO: this seems interesting: https://github.com/zpl-c/enet/blob/8647b6eaea881c86471ae29f732620d299fc20d7/include/enet.h#L296-L488

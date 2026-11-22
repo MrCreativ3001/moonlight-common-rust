@@ -1,14 +1,9 @@
+use moonlight_common_types::{error::Error, stream::connection::AesKey};
 use thiserror::Error;
 
 use tracing::{Level, debug, instrument, trace};
 
-use crate::{
-    error::Error,
-    stream::{
-        AesKey,
-        proto::{crypto::CryptoBackend, rtsp::packet::RtspEncryptionHeader},
-    },
-};
+use crate::{crypto::CryptoBackend, stream::rtsp::packet::RtspEncryptionHeader};
 
 #[derive(Debug, Error)]
 pub enum RtspEncryptionError {
@@ -247,14 +242,13 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::stream::{
-        AesKey,
-        proto::{
-            crypto::CryptoBackend,
-            rtsp::encryption::{
-                decrypt_client_rtsp_message_into, decrypt_server_rtsp_message_into,
-                encrypt_client_rtsp_message_into, encrypt_server_rtsp_message_into,
-            },
+    use moonlight_common_types::stream::connection::AesKey;
+
+    use crate::{
+        crypto::CryptoBackend,
+        stream::rtsp::encryption::{
+            decrypt_client_rtsp_message_into, decrypt_server_rtsp_message_into,
+            encrypt_client_rtsp_message_into, encrypt_server_rtsp_message_into,
         },
     };
 
