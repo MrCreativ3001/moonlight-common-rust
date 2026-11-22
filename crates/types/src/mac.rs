@@ -3,7 +3,10 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_internal::parsing::parse_error;
 use thiserror::Error;
+
+use crate::error::Error;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct MacAddress([u8; 6]);
@@ -75,6 +78,17 @@ pub enum ParseMacError {
     TooShort,
     #[error("hex: {0}")]
     Hex(#[from] hex::FromHexError),
+}
+
+impl ParseMacError {
+    pub fn with_context(
+        self,
+        context: &'static str,
+        attribute: impl Into<Option<&'static str>>,
+        value: &str,
+    ) -> Error {
+        parse_error(context, attribute, "a valid mac address", value.to_string()).into()
+    }
 }
 
 impl FromStr for MacAddress {

@@ -1,9 +1,12 @@
+use moonlight_common_internal::parsing::parse_u32;
+
 use crate::{
-    error::{Error, parse_u32},
+    error::Error,
     stream::{
-        RawHostFeatures, VideoFormats,
         audio::OpusMultistreamConfig,
-        proto::sdp::{Sdp, client::SunshineEncryptionFlags},
+        connection::RawHostFeatures,
+        sdp::{Sdp, client::SunshineEncryptionFlags},
+        video::VideoFormats,
     },
 };
 

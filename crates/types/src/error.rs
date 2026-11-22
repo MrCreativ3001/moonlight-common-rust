@@ -5,12 +5,10 @@ use std::{
     io,
 };
 
+use moonlight_common_internal::Error as InternalError;
 use thiserror::Error;
 
-use crate::{
-    server::ServerVersion,
-    stream::control::PacketSendError,
-};
+use crate::{server::ServerVersion, stream::control::PacketSendError};
 
 #[derive(Debug, Error)]
 #[non_exhaustive]
@@ -186,3 +184,31 @@ impl Display for ErrorList {
 }
 
 impl std::error::Error for ErrorList {}
+
+impl From<InternalError> for Error {
+    fn from(value: InternalError) -> Self {
+        match value {
+            InternalError::InvalidAttribute {
+                context,
+                attribute,
+                expected,
+                got,
+            } => Self::InvalidAttribute {
+                context,
+                attribute,
+                expected,
+                got,
+            },
+            InternalError::InvalidValue {
+                context,
+                expected,
+                got,
+            } => Self::InvalidValue {
+                context,
+                expected,
+                got,
+            },
+            InternalError::InvalidVideoMode(mode) => Self::InvalidVideoMode(mode),
+        }
+    }
+}

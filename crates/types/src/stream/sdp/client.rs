@@ -6,17 +6,19 @@
 use std::{net::IpAddr, time::Duration};
 
 use bitflags::bitflags;
-
 use tracing::info;
 
 use crate::{
-    ServerVersion,
+    server::ServerVersion,
     stream::{
-        AudioConfig, ColorRange, ColorSpace, StreamingConfig, VideoFormats,
-        proto::sdp::{Sdp, SdpMedia, SdpMediaType, SdpNetworkType, SdpOrigin, sdp_attr},
-        video::VideoFormat,
+        audio::AudioConfig,
+        connection::StreamingConfig,
+        sdp::{Sdp, SdpNetworkType, SdpOrigin},
+        video::{ColorRange, ColorSpace, VideoFormat, VideoFormats},
     },
 };
+
+use super::{SdpMedia, SdpMediaType, sdp_attr};
 
 bitflags! {
     /// References:

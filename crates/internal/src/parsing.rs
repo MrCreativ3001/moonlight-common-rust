@@ -4,28 +4,9 @@ use std::{
 };
 
 use pem::Pem;
-use thiserror::Error;
 use uuid::Uuid;
 
-#[derive(Debug, Error)]
-pub enum ParseError {
-    #[error("{context}: invalid attribute for {attribute:?}: got {got:?}, expected {expected}")]
-    InvalidAttribute {
-        context: &'static str,
-        attribute: &'static str,
-        expected: &'static str,
-        got: String,
-    },
-    #[error("{context}: failed to parse value: got {got:?}, expected {expected}")]
-    InvalidValue {
-        context: &'static str,
-        expected: &'static str,
-        got: String,
-    },
-    #[error("invalid mode: {0}")]
-    InvalidVideoMode(String),
-}
-type Error = ParseError;
+use crate::Error;
 
 pub fn parse_error(
     context: &'static str,
@@ -168,42 +149,44 @@ pub fn parse_pem(
         .map_err(|_| parse_error(context, attribute, "a valid pem string", value.to_string()))
 }
 
-pub fn parse_mac(
-    context: &'static str,
-    attribute: impl Into<Option<&'static str>>,
-    value: &str,
-) -> Result<MacAddress, Error> {
-    value
-        .parse()
-        .map_err(|_| parse_error(context, attribute, "a valid mac address", value.to_string()))
-}
-
-pub fn parse_server_version(
-    context: &'static str,
-    attribute: impl Into<Option<&'static str>>,
-    value: &str,
-) -> Result<ServerVersion, Error> {
-    value.parse().map_err(|_| {
-        parse_error(
-            context,
-            attribute,
-            "a valid sunshine server version",
-            value.to_string(),
-        )
-    })
-}
-
-pub fn parse_server_state(
-    context: &'static str,
-    attribute: impl Into<Option<&'static str>>,
-    value: &str,
-) -> Result<ServerState, Error> {
-    ServerState::from_str(value).map_err(|_| {
-        parse_error(
-            context,
-            attribute,
-            "a valid server state",
-            value.to_string(),
-        )
-    })
-}
+// TODO: remove this
+// pub fn parse_mac(
+//     context: &'static str,
+//     attribute: impl Into<Option<&'static str>>,
+//     value: &str,
+// ) -> Result<MacAddress, Error> {
+//     value
+//         .parse()
+//         .map_err(|_| parse_error(context, attribute, "a valid mac address", value.to_string()))
+// }
+//
+// pub fn parse_server_version(
+//     context: &'static str,
+//     attribute: impl Into<Option<&'static str>>,
+//     value: &str,
+// ) -> Result<ServerVersion, Error> {
+//     value.parse().map_err(|_| {
+//         parse_error(
+//             context,
+//             attribute,
+//             "a valid sunshine server version",
+//             value.to_string(),
+//         )
+//     })
+// }
+//
+// pub fn parse_server_state(
+//     context: &'static str,
+//     attribute: impl Into<Option<&'static str>>,
+//     value: &str,
+// ) -> Result<ServerState, Error> {
+//     ServerState::from_str(value).map_err(|_| {
+//         parse_error(
+//             context,
+//             attribute,
+//             "a valid server state",
+//             value.to_string(),
+//         )
+//     })
+// }
+//

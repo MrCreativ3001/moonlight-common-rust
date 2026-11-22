@@ -26,9 +26,6 @@ use moonlight_common_internal::bindings::{
     TOUCHPAD_FLAG, UP_FLAG, X_FLAG, Y_FLAG,
 };
 
-// https://github.com/moonlight-stream/moonlight-common-c/blob/3a377e7d7be7776d68a57828ae22283144285f90/src/RtspConnection.c#L1299
-pub const DEFAULT_CONTROL_PORT: u16 = 47999;
-
 // --------------- Error ---------------
 
 #[derive(Debug, thiserror::Error)]

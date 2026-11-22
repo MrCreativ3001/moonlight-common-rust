@@ -1158,9 +1158,11 @@ dependencies = [
 name = "moonlight-common-internal"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "hex",
  "pem",
  "thiserror",
+ "tracing",
  "uuid",
 ]
 
@@ -1208,6 +1210,7 @@ dependencies = [
  "serde",
  "smallvec",
  "thiserror",
+ "tracing",
  "uuid",
 ]
 

@@ -20,9 +20,6 @@ use moonlight_common_internal::bindings::{
 use num_derive::FromPrimitive;
 use smallvec::SmallVec;
 
-// https://github.com/moonlight-stream/moonlight-common-c/blob/3a377e7d7be7776d68a57828ae22283144285f90/src/RtspConnection.c#L1255
-pub const DEFAULT_VIDEO_PORT: u16 = 47998;
-
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub struct ServerCodecModeSupport: u32 {
