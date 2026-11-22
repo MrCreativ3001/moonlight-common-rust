@@ -3,6 +3,7 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_internal::parsing::{parse_error, parse_i32, parse_number_as_bool, parse_u32};
 use moonlight_common_types::{
     app::AppId,
     error::Error,
@@ -13,14 +14,11 @@ use moonlight_common_types::{
 };
 use roxmltree::Document;
 
-use crate::{
-    http::{
-        Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
-        helper::{
-            fmt_write_to_buffer, i32_to_str, parse_xml_child_text, parse_xml_root_node, u32_to_str,
-        },
+use crate::http::{
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
+    helper::{
+        fmt_write_to_buffer, i32_to_str, parse_xml_child_text, parse_xml_root_node, u32_to_str,
     },
-    parse::{parse_error, parse_i32, parse_number_as_bool, parse_u32},
 };
 
 /// Launches a new session.

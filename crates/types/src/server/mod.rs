@@ -1,12 +1,32 @@
 use std::{cmp::Ordering, fmt::Display, num::ParseIntError, str::FromStr};
 
+use moonlight_common_internal::parsing::parse_error;
 use thiserror::Error;
+
+use crate::error::Error;
 
 pub mod apollo;
 
 #[derive(Debug, Error, Clone, PartialEq)]
 #[error("failed to parse the state of the server")]
 pub struct ParseServerStateError;
+
+impl ParseServerStateError {
+    pub fn with_context(
+        self,
+        context: &'static str,
+        attribute: impl Into<Option<&'static str>>,
+        value: &str,
+    ) -> Error {
+        parse_error(
+            context,
+            attribute,
+            "a valid server state",
+            value.to_string(),
+        )
+        .into()
+    }
+}
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum ServerState {
@@ -42,6 +62,23 @@ pub enum ParseServerVersionError {
     ParseIntError(#[from] ParseIntError),
     #[error("invalid version pattern")]
     InvalidPattern,
+}
+
+impl ParseServerVersionError {
+    pub fn with_context(
+        self,
+        context: &'static str,
+        attribute: impl Into<Option<&'static str>>,
+        value: &str,
+    ) -> Error {
+        parse_error(
+            context,
+            attribute,
+            "a valid server version",
+            value.to_string(),
+        )
+        .into()
+    }
 }
 
 #[derive(Debug, Clone, Default, Copy, PartialEq, Eq)]

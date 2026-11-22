@@ -1,11 +1,8 @@
+use moonlight_common_internal::parsing::{parse_i32, parse_u32};
 use moonlight_common_types::{app::AppId, error::Error};
 
-use crate::{
-    http::{
-        Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request,
-        helper::u32_to_str,
-    },
-    parse::{parse_i32, parse_u32},
+use crate::http::{
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, helper::u32_to_str,
 };
 
 pub struct AppBoxArtEndpoint;

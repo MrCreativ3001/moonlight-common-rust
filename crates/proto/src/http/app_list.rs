@@ -1,17 +1,15 @@
 use std::{fmt, str::FromStr};
 
+use moonlight_common_internal::parsing::parse_u32;
 use moonlight_common_types::{
     app::{App, AppId},
     error::Error,
 };
 use roxmltree::Document;
 
-use crate::{
-    http::{
-        Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
-        helper::{parse_xml_child_text, parse_xml_root_node},
-    },
-    parse::parse_u32,
+use crate::http::{
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
+    helper::{parse_xml_child_text, parse_xml_root_node},
 };
 
 pub struct AppListEndpoint;

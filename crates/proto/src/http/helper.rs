@@ -5,7 +5,7 @@ use roxmltree::{Document, Node};
 
 use moonlight_common_types::error::Error;
 
-use crate::parse::parse_i32;
+use moonlight_common_internal::parsing::parse_i32;
 
 const ERROR_CONTEXT: &str = "http xml";
 

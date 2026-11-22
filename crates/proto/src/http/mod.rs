@@ -4,12 +4,11 @@ use std::{
     str::FromStr,
 };
 
+use moonlight_common_internal::parsing::parse_uuid;
 use moonlight_common_types::error::Error;
 use pem::Pem;
 use thiserror::Error;
 use uuid::{Uuid, fmt::Hyphenated};
-
-use crate::parse::parse_uuid;
 
 pub mod app_list;
 pub mod box_art;

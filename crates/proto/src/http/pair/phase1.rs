@@ -1,16 +1,14 @@
 use std::{fmt, str::FromStr};
 
+use moonlight_common_internal::parsing::{parse_error, parse_hex, parse_pem};
 use moonlight_common_types::error::Error;
 use pem::Pem;
 use roxmltree::Document;
 
-use crate::{
-    http::{
-        QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
-        helper::{parse_xml_child_text, parse_xml_root_node},
-        pair::{SALT_LENGTH, parse_xml_child_paired},
-    },
-    parse::{parse_error, parse_hex, parse_pem},
+use crate::http::{
+    QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
+    helper::{parse_xml_child_text, parse_xml_root_node},
+    pair::{SALT_LENGTH, parse_xml_child_paired},
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,10 +75,10 @@ impl Request for PairPhase1Request {
             )
         })?;
 
-        let client_cert_pem_hex = query_map.get("salt")?;
-        let client_certificate_pem = parse_hex(ERROR_CONTEXT, "salt", &client_cert_pem_hex)?;
+        let client_cert_pem_hex = query_map.get("clientcert")?;
+        let client_certificate_pem = parse_hex(ERROR_CONTEXT, "clientcert", &client_cert_pem_hex)?;
         let client_certificate_str = String::from_utf8_lossy(&client_certificate_pem);
-        let client_certificate = parse_pem(ERROR_CONTEXT, "salt", &client_certificate_str)?;
+        let client_certificate = parse_pem(ERROR_CONTEXT, "clientcert", &client_certificate_str)?;
 
         Ok(Self {
             device_name: device_name.into_owned(),

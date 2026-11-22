@@ -1,15 +1,13 @@
 use std::{fmt, str::FromStr};
 
+use moonlight_common_internal::parsing::parse_u32;
 use moonlight_common_types::error::Error;
 use roxmltree::Document;
 
-use crate::{
-    http::{
-        Endpoint, TextResponse,
-        helper::{parse_xml_child_text, parse_xml_root_node},
-        launch::ClientStreamRequest,
-    },
-    parse::parse_u32,
+use crate::http::{
+    Endpoint, TextResponse,
+    helper::{parse_xml_child_text, parse_xml_root_node},
+    launch::ClientStreamRequest,
 };
 
 const ERROR_CONTEXT: &str = "http xml: resume";

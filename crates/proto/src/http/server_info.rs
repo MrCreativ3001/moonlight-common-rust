@@ -1,5 +1,8 @@
 use std::{fmt, fmt::Write as _, net::Ipv4Addr, str::FromStr};
 
+use moonlight_common_internal::parsing::{
+    parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid,
+};
 use moonlight_common_types::{
     error::Error,
     mac::MacAddress,
@@ -10,17 +13,9 @@ use roxmltree::Document;
 use tracing::warn;
 use uuid::Uuid;
 
-use crate::{
-    http::{
-        Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
-        helper::{
-            fmt_write_to_buffer, parse_xml_child_text, parse_xml_root_node, serialize_text_xml,
-        },
-    },
-    parse::{
-        parse_ipv4, parse_mac, parse_number_as_bool, parse_server_state, parse_server_version,
-        parse_u16, parse_u32, parse_uuid,
-    },
+use crate::http::{
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
+    helper::{fmt_write_to_buffer, parse_xml_child_text, parse_xml_root_node, serialize_text_xml},
 };
 
 /// Queries information about the host.
@@ -257,9 +252,10 @@ impl FromStr for ServerInfoResponse {
         let state_string = parse_xml_child_text(root, "state")?.to_string();
 
         let mac = match parse_xml_child_text(root, "mac") {
-            Ok(mac) => match parse_mac(ERROR_CONTEXT, "mac", mac)? {
-                mac if mac == MacAddress::from_bytes([0u8; 6]) => None,
-                mac => Some(mac),
+            Ok(mac) => match mac.parse() {
+                Ok(mac) if mac == MacAddress::from_bytes([0u8; 6]) => None,
+                Ok(mac) => Some(mac),
+                Err(err) => return Err(err.with_context(ERROR_CONTEXT, "mac", mac)),
             },
             Err(_) => {
                 warn!("failed to get mac from host response");
@@ -284,11 +280,10 @@ impl FromStr for ServerInfoResponse {
             }
         };
 
-        let mut app_version = parse_server_version(
-            ERROR_CONTEXT,
-            "appversion",
-            parse_xml_child_text(root, "appversion")?,
-        )?;
+        let app_version = parse_xml_child_text(root, "appversion")?;
+        let mut app_version = app_version
+            .parse()
+            .map_err(|err| err.with_context(ERROR_CONTEXT, "appversion", app_version))?;
 
         let apollo_game_uuid = match parse_xml_child_text(root, "currentgameuuid") {
             Ok(value) => Some(Some(parse_uuid(ERROR_CONTEXT, "currentgameuuid", value)?)),
@@ -335,6 +330,10 @@ impl FromStr for ServerInfoResponse {
             app_version.server_type = ServerType::NvidiaGameStream;
         }
 
+        let state = state_string
+            .parse()
+            .map_err(|err| err.with_context(ERROR_CONTEXT, "state", state_string))?;
+
         Ok(ServerInfoResponse {
             host_name: parse_xml_child_text(root, "hostname")?.to_string(),
             app_version,
@@ -378,7 +377,7 @@ impl FromStr for ServerInfoResponse {
                 parse_xml_child_text(root, "currentgame")?,
             )?,
             // TODO: moonshine can be detected like that: https://github.com/hgaiser/moonshine/blob/91602b5bcfed0a5189d97ed3e8ca6bf6bcae0ca0/moonshine-core/src/webserver/mod.rs#L591-L596
-            state: parse_server_state(ERROR_CONTEXT, "state", &state_string)?,
+            state,
             apollo_permissions,
             apollo_game_uuid,
             foundation_app_list_etag,

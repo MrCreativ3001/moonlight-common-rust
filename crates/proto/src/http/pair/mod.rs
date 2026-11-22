@@ -10,23 +10,21 @@ use std::{
     sync::Arc,
 };
 
+use moonlight_common_internal::parsing::parse_i32;
 use moonlight_common_types::{error::Error, server::ServerVersion};
 use roxmltree::Node;
 
-use crate::{
-    http::{
-        ClientIdentifier, ClientSecret, Endpoint, QueryBuilder, QueryBuilderError, QueryMap,
-        Request, ServerIdentifier, TextResponse,
-        helper::parse_xml_child_text,
-        pair::{
-            phase1::{PairPhase1Request, PairPhase1Response},
-            phase2::{PairPhase2Request, PairPhase2Response},
-            phase3::{PairPhase3Request, PairPhase3Response},
-            phase4::{PairPhase4Request, PairPhase4Response},
-            phase5::PairPhase5Request,
-        },
+use crate::http::{
+    ClientIdentifier, ClientSecret, Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request,
+    ServerIdentifier, TextResponse,
+    helper::parse_xml_child_text,
+    pair::{
+        phase1::{PairPhase1Request, PairPhase1Response},
+        phase2::{PairPhase2Request, PairPhase2Response},
+        phase3::{PairPhase3Request, PairPhase3Response},
+        phase4::{PairPhase4Request, PairPhase4Response},
+        phase5::PairPhase5Request,
     },
-    parse::parse_i32,
 };
 
 pub mod phase1;
