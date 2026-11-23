@@ -1,8 +1,11 @@
 pub mod app;
 pub mod mac;
 
-pub mod stream;
-
-pub mod error;
+// All moonlight protocols
+pub mod audio;
+pub mod control;
+pub mod video;
 
 pub mod server;
+
+pub mod error;

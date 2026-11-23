@@ -33,8 +33,6 @@ pub mod phase3;
 pub mod phase4;
 pub mod phase5;
 
-pub mod client;
-
 #[cfg(test)]
 mod tests;
 
