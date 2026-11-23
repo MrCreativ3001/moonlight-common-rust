@@ -6,25 +6,25 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_types::{
+    error::Error,
+    stream::video::{FrameIndex, ServerFrameType},
+};
 use sans_io_time::Instant;
 use tracing::{Level, debug, info, instrument, trace};
 
-use crate::{
-    error::Error,
-    stream::{
-        proto::{
-            DynCryptoBackend,
-            packet::SunshinePing,
-            ping::{PingSender, PingSenderConfig},
-            runtime::{Receive, Transmit, UdpStream},
-            soonest,
-            video::{
-                depayloader::{VideoDepayloader, VideoDepayloaderConfig},
-                frame::OwnedVideoFrame,
-                packet::VIDEO_RECV_BUFFERED_PACKETS,
-            },
-        },
-        video::{FrameIndex, ServerFrameType},
+use crate::stream::{
+    DynCryptoBackend,
+    ping::{
+        packet::SunshinePing,
+        sender::{PingSender, PingSenderConfig},
+    },
+    runtime::{Receive, Transmit, UdpStream},
+    soonest,
+    video::{
+        depayloader::{VideoDepayloader, VideoDepayloaderConfig},
+        frame::OwnedVideoFrame,
+        packet::VIDEO_RECV_BUFFERED_PACKETS,
     },
 };
 

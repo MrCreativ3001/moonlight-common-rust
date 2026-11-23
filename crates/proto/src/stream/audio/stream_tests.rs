@@ -15,7 +15,7 @@ use crate::{
             stream::{AudioStream, AudioStreamConfig},
         },
         ping::sender::{PingSender, PingSenderConfig},
-        runtime::{Receive, Transmit, drive_until},
+        runtime::{Receive, Transmit, UdpStream, drive_until},
     },
 };
 

@@ -12,6 +12,7 @@ use moonlight_common_types::{
         video::{Primary, SunshineHdrMetadata},
     },
 };
+use num::FromPrimitive;
 use tracing::{Level, instrument, trace, warn};
 
 use crate::stream::control::peer::PacketKind;

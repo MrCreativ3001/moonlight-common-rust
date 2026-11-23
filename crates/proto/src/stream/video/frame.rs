@@ -1,15 +1,13 @@
 use std::time::Duration;
 
 use bytes::Bytes;
+use moonlight_common_types::stream::video::{
+    self, BufferType, ColorSpace, FrameIndex, ServerFrameType, VideoDecodeUnit,
+    VideoDecodeUnitBuffers, VideoFormat, VideoFormats, VideoFrameBuffer,
+};
 use smallvec::smallvec;
 
-use crate::stream::{
-    proto::video::nal::{ParsedNalus, parse_nalus},
-    video::{
-        self, BufferType, ColorSpace, FrameIndex, ServerFrameType, VideoDecodeUnit,
-        VideoDecodeUnitBuffers, VideoFormat, VideoFormats, VideoFrameBuffer,
-    },
-};
+use crate::stream::video::nal::{ParsedNalus, parse_nalus};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VideoFrameMetadata {

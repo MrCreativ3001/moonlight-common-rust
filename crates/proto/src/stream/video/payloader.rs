@@ -5,28 +5,29 @@
 use std::{array, collections::VecDeque, sync::Arc, time::Duration};
 
 use bytes::{Bytes, BytesMut};
+use moonlight_common_types::{
+    error::Error,
+    server::ServerVersion,
+    stream::{
+        connection::{AesIv, AesKey},
+        video::ServerFrameType,
+    },
+};
 use tracing::{Level, instrument, trace, warn};
 
 use crate::{
-    ServerVersion,
     crypto::disabled::DisabledCryptoBackend,
-    error::Error,
     stream::{
-        AesIv, AesKey,
-        proto::{
-            DynCryptoBackend,
-            crypto::CryptoBackend,
-            video::{
-                depayloader::create_video_reed_solomon,
-                packet::{
-                    EncryptedVideoHeader, MAX_VIDEO_SHARDS_PER_FEC_BLOCK, RtpVideoHeader,
-                    VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader, VideoHeader,
-                    VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks,
-                    fec_percentage_from, fec_percentage_to_parity_shards, video_header_size,
-                },
+        DynCryptoBackend,
+        video::{
+            depayloader::create_video_reed_solomon,
+            packet::{
+                EncryptedVideoHeader, MAX_VIDEO_SHARDS_PER_FEC_BLOCK, RtpVideoHeader,
+                VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader, VideoHeader,
+                VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks, fec_percentage_from,
+                fec_percentage_to_parity_shards, video_header_size,
             },
         },
-        video::ServerFrameType,
     },
 };
 

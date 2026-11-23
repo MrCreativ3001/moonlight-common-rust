@@ -1,4 +1,4 @@
-use crate::stream::proto::video::packet::{EncryptedVideoHeader, RtpVideoHeader};
+use crate::stream::video::packet::{EncryptedVideoHeader, RtpVideoHeader};
 
 pub mod frame;
 #[allow(unused)]

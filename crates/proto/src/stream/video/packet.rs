@@ -1,6 +1,5 @@
 use bitflags::bitflags;
-
-use crate::stream::video::ServerFrameType;
+use moonlight_common_types::stream::video::ServerFrameType;
 
 #[cfg(test)]
 #[path = "./packet_tests.rs"]

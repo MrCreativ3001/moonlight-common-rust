@@ -1,20 +1,18 @@
+use moonlight_common_types::{
+    server::ServerVersion,
+    stream::video::{
+        self, BufferType, FrameIndex, ServerFrameType, VideoDecodeUnitBuffers, VideoFormat,
+        VideoFrameBuffer,
+    },
+};
 use std::{iter, time::Duration};
 use tracing::info;
 
-use crate::{
-    ServerVersion,
-    stream::{
-        proto::video::{
-            depayloader::{VideoDepayloader, VideoDepayloaderConfig},
-            frame::{VideoFrame, VideoFrameMetadata},
-            packet::{VideoFrameHeader, video_header_size},
-            payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
-        },
-        video::{
-            self, BufferType, FrameIndex, ServerFrameType, VideoDecodeUnitBuffers, VideoFormat,
-            VideoFrameBuffer,
-        },
-    },
+use crate::stream::video::{
+    depayloader::{VideoDepayloader, VideoDepayloaderConfig},
+    frame::{VideoFrame, VideoFrameMetadata},
+    packet::{VideoFrameHeader, video_header_size},
+    payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
 };
 
 fn sunshine_gen_7_431() -> ServerVersion {

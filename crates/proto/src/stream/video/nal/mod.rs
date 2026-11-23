@@ -1,7 +1,8 @@
+use moonlight_common_types::stream::video::{
+    self, BufferType, VideoFormat, VideoFormats, VideoFrameBuffer,
+};
 use smallvec::SmallVec;
 use tracing::{trace, warn};
-
-use crate::stream::video::{self, BufferType, VideoFormat, VideoFormats, VideoFrameBuffer};
 
 pub mod h264;
 pub mod h265;

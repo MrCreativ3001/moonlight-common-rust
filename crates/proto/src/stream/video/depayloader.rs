@@ -2,28 +2,30 @@ use std::{array, collections::BTreeMap, ops::Range, sync::Arc, time::Duration};
 
 use bytes::BytesMut;
 use fec_rs::ReedSolomon;
+use moonlight_common_types::{
+    error::Error,
+    server::ServerVersion,
+    stream::{
+        connection::SunshineEncryption,
+        video::{FrameIndex, ServerFrameType, VideoFormat, VideoFormats},
+    },
+};
 use thiserror::Error;
 use tracing::{debug, debug_span, instrument, trace, warn};
 
 use crate::{
-    ServerVersion,
     crypto::disabled::DisabledCryptoBackend,
-    error::Error,
     stream::{
-        SunshineEncryption,
-        proto::{
-            DynCryptoBackend,
-            fec::ArrayShard,
-            video::{
-                frame::{OwnedVideoFrame, VideoFrame, VideoFrameMetadata, parse_frame},
-                packet::{
-                    EncryptedVideoHeader, MAX_VIDEO_FEC_BLOCKS, MAX_VIDEO_SHARDS_PER_FEC_BLOCK,
-                    RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFrameHeader, VideoHeader,
-                    VideoHeaderFlags, fec_percentage_to_parity_shards, video_header_size,
-                },
+        DynCryptoBackend,
+        fec::ArrayShard,
+        video::{
+            frame::{OwnedVideoFrame, VideoFrame, VideoFrameMetadata, parse_frame},
+            packet::{
+                EncryptedVideoHeader, MAX_VIDEO_FEC_BLOCKS, MAX_VIDEO_SHARDS_PER_FEC_BLOCK,
+                RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFrameHeader, VideoHeader,
+                VideoHeaderFlags, fec_percentage_to_parity_shards, video_header_size,
             },
         },
-        video::{FrameIndex, ServerFrameType, VideoFormat, VideoFormats},
     },
 };
 

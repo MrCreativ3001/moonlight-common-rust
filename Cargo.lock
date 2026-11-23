@@ -1170,12 +1170,16 @@ dependencies = [
 name = "moonlight-common-proto"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "bytes",
  "fec-rs",
  "form_urlencoded",
  "hex",
  "moonlight-common-internal",
  "moonlight-common-types",
+ "num",
+ "num-derive",
+ "num-traits",
  "pem",
  "roxmltree",
  "rusty_enet",
