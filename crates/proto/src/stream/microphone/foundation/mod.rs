@@ -13,7 +13,7 @@ use sans_io_time::Instant;
 use tracing::{Level, instrument};
 
 use crate::stream::{
-    DynCryptoBackend,
+    CryptoProvider,
     microphone::foundation::payloader::{FoundationMicPayloader, FoundationMicPayloaderConfig},
     runtime::{Receive, Transmit, UdpStream},
 };
@@ -44,7 +44,7 @@ impl FoundationMicStream {
     pub fn new(
         now: Instant,
         config: FoundationMicStreamConfig,
-        crypto_backend: DynCryptoBackend,
+        crypto_backend: CryptoProvider,
     ) -> Self {
         Self {
             addr: config.addr,

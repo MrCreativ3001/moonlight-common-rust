@@ -1,3 +1,7 @@
+//!
+//! Contains types that are useful when making a moonlight protocol implementation.
+//!
+
 pub mod app;
 pub mod connection;
 pub mod encryption;
@@ -5,7 +9,6 @@ pub mod mac;
 
 pub mod ping;
 
-// All moonlight protocols
 pub mod audio;
 pub mod control;
 pub mod http;

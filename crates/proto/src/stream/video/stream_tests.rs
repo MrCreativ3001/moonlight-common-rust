@@ -12,7 +12,7 @@ use sans_io_time::Instant;
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         ping::{
             packet::SunshinePing,
             sender::{PingSender, PingSenderConfig},

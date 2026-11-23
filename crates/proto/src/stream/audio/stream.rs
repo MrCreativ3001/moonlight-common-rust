@@ -1,27 +1,23 @@
 use bytes::Bytes;
 use core::fmt;
 use moonlight_common_types::{
+    audio::{AudioFrame, OpusMultistreamConfig},
+    encryption::SunshineEncryption,
     error::Error,
-    stream::{
-        audio::{AudioFrame, OpusMultistreamConfig},
-        connection::SunshineEncryption,
-    },
 };
 use sans_io_time::Instant;
 use std::{
     collections::VecDeque,
     fmt::{Debug, Formatter},
     net::SocketAddr,
-    sync::Arc,
     time::Duration,
 };
 use thiserror::Error;
 use tracing::{Level, debug, info, instrument, trace};
 
 use crate::{
-    crypto::disabled::DisabledCryptoBackend,
+    crypto::{CryptoProvider, disabled::disabled_provider},
     stream::{
-        DynCryptoBackend,
         audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
         ping::{
             packet::SunshinePing,
@@ -72,13 +68,13 @@ pub struct AudioStream {
 
 impl AudioStream {
     pub fn new_unencrypted(now: Instant, config: AudioStreamConfig) -> Self {
-        Self::new(now, config, Arc::new(DisabledCryptoBackend) as _)
+        Self::new(now, config, disabled_provider())
     }
 }
 
 impl AudioStream {
     #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(now: Instant, config: AudioStreamConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(now: Instant, config: AudioStreamConfig, crypto_backend: CryptoProvider) -> Self {
         debug!("new audio stream");
 
         Self {

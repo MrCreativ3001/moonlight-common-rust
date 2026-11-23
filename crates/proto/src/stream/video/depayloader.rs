@@ -16,7 +16,7 @@ use tracing::{debug, debug_span, instrument, trace, warn};
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         fec::ArrayShard,
         video::{
             frame::{OwnedVideoFrame, VideoFrame, VideoFrameMetadata, parse_frame},
@@ -117,7 +117,7 @@ struct Frame {
 
 #[derive(Debug)]
 pub struct VideoDepayloader {
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     config: VideoDepayloaderConfig,
     packets: BTreeMap<u16, Packet>,
     frames: BTreeMap<FrameIndex, Frame>,
@@ -139,7 +139,7 @@ impl VideoDepayloader {
     ///
     /// Our FEC recovery code doesn't work properly until Gen 5
     /// <https://github.com/moonlight-stream/moonlight-common-c/blob/2a5a1f3e8a57cbbb316ed7dfff3a3965c2e77d25/src/RtpVideoQueue.c#L253-L258>
-    pub fn new(config: VideoDepayloaderConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(config: VideoDepayloaderConfig, crypto_backend: CryptoProvider) -> Self {
         Self {
             decrypt_buffer: vec![0; config.packet_size - EncryptedVideoHeader::SIZE],
             crypto_backend,

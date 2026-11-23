@@ -82,8 +82,6 @@ mod enet;
 pub(crate) mod fec;
 mod ip_addr;
 
-pub(crate) type DynCryptoBackend = Arc<dyn CryptoBackend + 'static>;
-
 pub use sans_io_time::Instant;
 
 // TODO: move all defaults ports to some better location
@@ -173,7 +171,7 @@ pub struct MoonlightStreamSetup {
     client_config: MoonlightStreamConfig,
     client_settings: MoonlightStreamSettings,
     video_capabilities: VideoCapabilities,
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     rtsp: RtspClient,
     sdp: Option<Sdp>,
     server_version: ServerVersion,
@@ -240,7 +238,7 @@ impl MoonlightStreamSetup {
         now: Instant,
         config: MoonlightStreamConfig,
         mut settings: MoonlightStreamSettings,
-        crypto_backend: DynCryptoBackend,
+        crypto_backend: CryptoProvider,
         video_capabilities: VideoCapabilities,
     ) -> Result<Self, Error> {
         // https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L976-L994

@@ -1,6 +1,8 @@
-use std::{fmt::Debug, sync::Arc};
+use std::fmt::Debug;
 
 use moonlight_common_types::error::Error;
+
+use crate::pair::{ClientIdentifier, ClientSecret};
 
 #[cfg(test)]
 mod tests;
@@ -9,98 +11,111 @@ pub mod disabled;
 
 // TODO: switch to in place encryption?
 
-pub trait CryptoBackend: Debug + Send + Sync {
-    /// Encrypt using AES-GCM.
-    /// Writes ciphertext to `output` and authentication tag to `tag`.
-    fn encrypt_aes_gcm(
+#[derive(Debug, Clone, Copy)]
+pub struct CryptoProvider {
+    pub aes_128_gcm_provider: &'static dyn Aes128GcmProvider,
+    pub aes_128_cbc_provider: &'static dyn Aes128CbcProvider,
+    pub sha1_provider: &'static dyn Sha1Provider,
+    pub sha256_provider: &'static dyn Sha256Provider,
+    pub signature_provider: &'static dyn SignatureProvider,
+    pub tls_provider: &'static dyn TlsProvider,
+    pub random_provider: &'static dyn RandomProvider,
+}
+
+pub trait Aes128GcmProvider {
+    fn encrypt_aes_128_gcm_in_place(
+        &self,
+        key: &[u8],
+        iv: &[u8],
+        data: &mut [u8],
+        tag: &mut [u8],
+    ) -> Result<(), Error>;
+
+    fn decrypt_aes_128_gcm_in_place(
+        &self,
+        key: &[u8],
+        iv: &[u8],
+        data: &mut [u8],
+        tag: &[u8],
+    ) -> Result<(), Error>;
+
+    fn encrypt_aes_128_gcm(
         &self,
         key: &[u8],
         iv: &[u8],
         input: &[u8],
         output: &mut [u8],
         tag: &mut [u8],
-    ) -> Result<(), Error>;
+    ) -> Result<(), Error> {
+        output[0..input.len()].copy_from_slice(input);
 
-    /// Decrypt using AES-GCM.
-    /// Verifies `tag` before returning plaintext length.
-    fn decrypt_aes_gcm(
+        self.encrypt_aes_128_gcm_in_place(key, iv, &mut output[0..input.len()], tag)
+    }
+
+    fn decrypt_aes_128_gcm(
         &self,
         key: &[u8],
         iv: &[u8],
         input: &[u8],
         tag: &[u8],
         output: &mut [u8],
-    ) -> Result<(), Error>;
+    ) -> Result<(), Error> {
+        output[0..input.len()].copy_from_slice(input);
 
+        self.decrypt_aes_128_gcm_in_place(key, iv, &mut output[0..input.len()], tag)
+    }
+}
+
+/// AES-CBC with PKCS7 padding
+pub trait Aes128CbcProvider {
     /// Encrypt using AES-CBC with PKCS7 padding.
     /// Returns number of bytes written after adding padding.
     ///
     /// The output buffer must at least have the size returned from [round_to_pkcs7_safe_len](crate::crypto::round_to_pkcs7_safe_len).
-    fn encrypt_aes_cbc(
+    fn encrypt_aes_128_cbc_in_place(
         &self,
         key: &[u8],
         iv: &[u8],
-        input: &[u8],
-        output: &mut [u8],
+        data: &mut [u8],
     ) -> Result<usize, Error>;
 
     /// Decrypt using AES-CBC with PKCS7 padding.
     /// Returns number of bytes written after unpadding.
     ///
     /// The output buffer must at least have the size returned from [round_to_pkcs7_safe_len](crate::crypto::round_to_pkcs7_safe_len).
-    fn decrypt_aes_cbc(
+    fn decrypt_aes_128_cbc_in_place(
         &self,
         key: &[u8],
         iv: &[u8],
-        input: &[u8],
-        output: &mut [u8],
+        data: &mut [u8],
     ) -> Result<usize, Error>;
-}
 
-impl<T> CryptoBackend for Arc<T>
-where
-    T: CryptoBackend + ?Sized,
-{
-    fn encrypt_aes_gcm(
-        &self,
-        key: &[u8],
-        iv: &[u8],
-        input: &[u8],
-        output: &mut [u8],
-        tag: &mut [u8],
-    ) -> Result<(), Error> {
-        T::encrypt_aes_gcm(self, key, iv, input, output, tag)
-    }
-
-    fn decrypt_aes_gcm(
-        &self,
-        key: &[u8],
-        iv: &[u8],
-        input: &[u8],
-        tag: &[u8],
-        output: &mut [u8],
-    ) -> Result<(), Error> {
-        T::decrypt_aes_gcm(self, key, iv, input, tag, output)
-    }
-
-    fn encrypt_aes_cbc(
+    /// See [Self::encrypt_aes_128_cbc_in_place]
+    fn encrypt_aes_128_cbc(
         &self,
         key: &[u8],
         iv: &[u8],
         input: &[u8],
         output: &mut [u8],
     ) -> Result<usize, Error> {
-        T::encrypt_aes_cbc(self, key, iv, input, output)
+        output[0..input.len()].copy_from_slice(input);
+        output[input.len()..].fill(0);
+
+        self.encrypt_aes_128_cbc_in_place(key, iv, output)
     }
 
-    fn decrypt_aes_cbc(
+    /// See [Self::decrypt_aes_128_cbc_in_place]
+    fn decrypt_aes_128_cbc(
         &self,
         key: &[u8],
         iv: &[u8],
         input: &[u8],
         output: &mut [u8],
     ) -> Result<usize, Error> {
-        T::decrypt_aes_cbc(self, key, iv, input, output)
+        output[0..input.len()].copy_from_slice(input);
+        output[input.len()..].fill(0);
+
+        self.decrypt_aes_128_cbc_in_place(key, iv, &mut output[0..input.len()])
     }
 }
 
@@ -109,14 +124,57 @@ const BLOCK_SIZE: usize = 16;
 /// References:
 /// - <https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/PlatformCrypto.h#L22>
 pub const fn round_to_pkcs7_padded_len(x: usize) -> usize {
-    x.div_ceil(BLOCK_SIZE) * BLOCK_SIZE
+    (x.div_ceil(BLOCK_SIZE) + 1) * BLOCK_SIZE
 }
 
-/// This function should be used to know the amount that MUST be at least allocated for aes cbc.
-///
-/// See also:
-/// - [encrypt_aes_cbc](crate::stream::proto::crypto::CryptoBackend::encrypt_aes_cbc)
-/// - [decrypt_aes_cbc](crate::stream::proto::crypto::CryptoBackend::decrypt_aes_cbc)
-pub const fn round_to_pkcs7_safe_len(x: usize) -> usize {
-    round_to_pkcs7_padded_len(x) + BLOCK_SIZE
+pub trait Sha1Provider {
+    fn sha1(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error>;
+}
+
+pub trait Sha256Provider {
+    fn sha256(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error>;
+}
+
+/// A DER-encoded X.509 certificate.
+pub struct Certificate<Buf> {
+    pub der: Buf,
+}
+
+/// A DER-encoded private key.
+pub struct PrivateKey<Buf> {
+    pub der: Buf,
+}
+
+pub trait SignatureProvider: Send + Sync {
+    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Vec<u8>, Error>;
+
+    fn verify_signature(
+        &self,
+        public_key: &[u8],
+        signature: &[u8],
+        data: &[u8],
+    ) -> Result<bool, Error>;
+
+    fn certificate_signature(&self, certificate: Certificate<&[u8]>) -> Result<Vec<u8>, Error>;
+}
+
+pub trait TlsProvider {
+    fn new_client(
+        &self,
+        server_name: &str,
+        client_certificate: ClientIdentifier,
+        client_secret: ClientSecret,
+    ) -> Result<Box<dyn TlsConnection>, Error>;
+}
+
+pub trait TlsConnection {
+    fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error>;
+    fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;
+
+    fn write_plaintext(&mut self, bytes: &[u8]) -> Result<usize, Error>;
+    fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;
+}
+
+pub trait RandomProvider: Send + Sync {
+    fn random_bytes(&self, output: &mut [u8]) -> Result<(), Error>;
 }

@@ -1,8 +1,5 @@
 use fec_rs::ReedSolomon;
-
-use crate::stream::audio::packet::{RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_FEC_SHARDS};
-
-mod packet;
+use moonlight_common_types::audio::packet::{RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_FEC_SHARDS};
 
 pub mod depayloader;
 pub mod payloader;

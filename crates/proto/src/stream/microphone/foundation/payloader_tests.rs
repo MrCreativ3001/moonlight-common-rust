@@ -5,7 +5,7 @@ use moonlight_common_types::stream::connection::{AesIv, AesKey, SunshineEncrypti
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         microphone::foundation::{
             packet::{
                 FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS,
@@ -178,7 +178,7 @@ fn payloader() {
 }
 
 #[allow(unused)]
-fn payloader_encrypted(crypto: DynCryptoBackend) {
+fn payloader_encrypted(crypto: CryptoProvider) {
     let mut payloader = FoundationMicPayloader::new(
         FoundationMicPayloaderConfig {
             encryption: Some(SunshineEncryption {

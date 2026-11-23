@@ -18,10 +18,10 @@ macro_rules! generate_crypto_tests {
 
 #[doc(hidden)]
 pub mod __impls {
-    use crate::crypto::{CryptoBackend, round_to_pkcs7_safe_len};
+    use crate::crypto::{CryptoProvider, round_to_pkcs7_padded_len};
 
     #[allow(unused)]
-    pub fn test_aes_cbc_roundtrip(backend: &impl CryptoBackend) {
+    pub fn test_aes_cbc_roundtrip(backend: &CryptoProvider) {
         let key = [0x11u8; 16];
         let iv = [0x22u8; 16];
 
@@ -30,7 +30,7 @@ pub mod __impls {
             74, 33, 162, 224, 94, 5, 114, 62, 77, 96, 165, 123, 88, 229, 164, 179,
         ];
 
-        let mut ciphertext = vec![0u8; round_to_pkcs7_safe_len(expected_plaintext.len())];
+        let mut ciphertext = vec![0u8; round_to_pkcs7_padded_len(expected_plaintext.len())];
 
         let len = backend
             .encrypt_aes_cbc(&key, &iv, expected_plaintext, &mut ciphertext)
@@ -38,7 +38,7 @@ pub mod __impls {
 
         assert_eq!(&ciphertext[0..len], expected_ciphertext.as_slice());
 
-        let mut plaintext = vec![0u8; round_to_pkcs7_safe_len(ciphertext.len())];
+        let mut plaintext = vec![0u8; round_to_pkcs7_padded_len(ciphertext.len())];
 
         let len = backend
             .decrypt_aes_cbc(&key, &iv, &expected_ciphertext, &mut plaintext)
@@ -49,7 +49,7 @@ pub mod __impls {
     }
 
     #[allow(unused)]
-    pub fn test_aes_gcm_roundtrip_nonce_12(backend: &impl CryptoBackend) {
+    pub fn test_aes_gcm_roundtrip_nonce_12(backend: &CryptoProvider) {
         let key = [0x33u8; 16];
         let iv = [0x44u8; 12];
 
@@ -79,7 +79,7 @@ pub mod __impls {
     }
 
     #[allow(unused)]
-    pub fn test_aes_gcm_roundtrip_nonce_16(backend: &impl CryptoBackend) {
+    pub fn test_aes_gcm_roundtrip_nonce_16(backend: &CryptoProvider) {
         let key = [0x33u8; 16];
         let iv = [0x44u8; 16];
 

@@ -6,7 +6,7 @@ use std::{
 use moonlight_common_types::stream::connection::AesKey;
 
 use crate::stream::{
-    DynCryptoBackend,
+    CryptoProvider,
     rtsp::{
         client::{RtspClient, RtspClientConfig, RtspInput, RtspOutput},
         raw::{
@@ -456,7 +456,7 @@ fn rtsp_send_no_response_instant_disconnect() {
 }
 
 #[allow(unused)]
-fn send_receive_encrypted(crypto: DynCryptoBackend) {
+fn send_receive_encrypted(crypto: CryptoProvider) {
     let mut rtsp = RtspClient::new(
         RtspClientConfig {
             remote_addr: SocketAddr::new(Ipv4Addr::new(192, 168, 178, 139).into(), 49010),

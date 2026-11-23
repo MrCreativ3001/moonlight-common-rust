@@ -1,20 +1,14 @@
 use std::{sync::Arc, time::Duration};
 
-use moonlight_common_types::stream::connection::{AesIv, AesKey, SunshineEncryption};
-
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        DynCryptoBackend,
-        audio::{
-            packet::{
-                AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
-                RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
-            },
-            payloader::{AudioPayloader, AudioPayloaderConfig},
-        },
-    },
+use moonlight_common_types::audio::packet::{
+    AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
+    RtpAudioHeader,
 };
+use moonlight_common_types::encryption::{AesIv, AesKey, SunshineEncryption};
+
+use crate::crypto::CryptoProvider;
+use crate::crypto::disabled::disabled_provider;
+use crate::stream::audio::payloader::{AudioPayloader, AudioPayloaderConfig};
 
 fn construct_data_packet(rtp_header: RtpAudioHeader, data: &[u8]) -> Vec<u8> {
     assert_eq!(rtp_header.packet_type, RTP_PAYLOAD_TYPE_AUDIO);
@@ -64,7 +58,7 @@ pub fn nofec() {
             frame_len: 4,
             encryption: None,
         },
-        Arc::new(DisabledCryptoBackend),
+        disabled_provider(),
     );
 
     payloader
@@ -168,7 +162,7 @@ pub fn fec() {
             frame_len: 4,
             encryption: None,
         },
-        Arc::new(DisabledCryptoBackend),
+        disabled_provider(),
     );
 
     println!("First frame");
@@ -319,7 +313,7 @@ pub fn nofec_sunshine() {
             frame_len: frame1.len(),
             encryption: None,
         },
-        Arc::new(DisabledCryptoBackend),
+        disabled_provider(),
     );
 
     payloader.set_sequence_number(92);
@@ -352,7 +346,7 @@ pub fn nofec_sunshine() {
 }
 
 #[allow(unused)]
-fn nofec_sunshine_encrypted(crypto: DynCryptoBackend) {
+fn nofec_sunshine_encrypted(crypto: CryptoProvider) {
     let mut payloader = AudioPayloader::new(
         AudioPayloaderConfig {
             fec: true,

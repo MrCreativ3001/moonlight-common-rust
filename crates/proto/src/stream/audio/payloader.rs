@@ -2,21 +2,19 @@ use std::{array, collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
-use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
+use moonlight_common_types::{
+    audio::packet::{
+        AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
+        RtpAudioHeader,
+    },
+    encryption::SunshineEncryption,
+    error::Error,
+};
 use thiserror::Error;
 
 use crate::{
-    crypto::round_to_pkcs7_safe_len,
-    stream::{
-        DynCryptoBackend,
-        audio::{
-            create_audio_reed_solomon,
-            packet::{
-                AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO,
-                RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
-            },
-        },
-    },
+    crypto::{CryptoProvider, round_to_pkcs7_padded_len},
+    stream::audio::create_audio_reed_solomon,
 };
 
 #[cfg(test)]
@@ -46,7 +44,7 @@ impl From<AudioPayloaderError> for Error {
 pub struct AudioPayloader {
     // config options
     #[allow(unused)]
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     reed_solomon: Option<ReedSolomon>,
     frame_len: usize,
     encryption: Option<SunshineEncryption>,
@@ -58,7 +56,7 @@ pub struct AudioPayloader {
 }
 
 impl AudioPayloader {
-    pub fn new(config: AudioPayloaderConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(config: AudioPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
         debug_assert!(config.frame_len > 0);
 
         Self {
@@ -220,7 +218,7 @@ impl AudioPayloader {
 
     fn safe_packet_size(&self) -> usize {
         let payload_len = if self.encryption.is_some() {
-            round_to_pkcs7_safe_len(self.frame_len)
+            round_to_pkcs7_padded_len(self.frame_len)
         } else {
             self.frame_len
         };

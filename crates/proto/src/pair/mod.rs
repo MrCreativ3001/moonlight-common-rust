@@ -1,3 +1,7 @@
+use pem::Pem;
+
+use crate::crypto::Certificate;
+
 // TODO: use those types instead of directly using Pem
 // TODO: make a from_pem_str fn, so you don't need to include the pem lib
 // TODO: maybe arc the data?
@@ -15,6 +19,12 @@ impl ServerIdentifier {
 
     pub fn to_pem(&self) -> Pem {
         self.0.clone()
+    }
+
+    pub fn certificate(&self) -> Certificate<&[u8]> {
+        Certificate {
+            der: self.0.contents(),
+        }
     }
 }
 

@@ -9,7 +9,7 @@ use tracing::{Level, debug, instrument, trace, warn};
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         rtsp::{
             encryption::{decrypt_server_rtsp_message_into, encrypt_client_rtsp_message_into},
             packet::RtspEncryptionHeader,
@@ -88,7 +88,7 @@ pub struct RtspClient {
     remote_addr: SocketAddr,
     target: RtspAddr,
     client_version: String,
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     aes_key: Option<AesKey>,
     sequence_number: usize,
     state: State,
@@ -121,7 +121,7 @@ impl RtspClient {
 /// Sans Io Moonlight Rtsp protocol with encryption support.
 impl RtspClient {
     #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(mut config: RtspClientConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(mut config: RtspClientConfig, crypto_backend: CryptoProvider) -> Self {
         Self {
             remote_addr: config.remote_addr,
             target: config.rtsp_target,

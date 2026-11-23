@@ -1,14 +1,13 @@
 use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
-    sync::Arc,
     time::Duration,
 };
 
-use moonlight_common_types::stream::audio::OpusMultistreamConfig;
+use moonlight_common_types::audio::OpusMultistreamConfig;
 use sans_io_time::Instant;
 
 use crate::{
-    crypto::disabled::DisabledCryptoBackend,
+    crypto::disabled::disabled_provider,
     stream::{
         audio::{
             payloader::{AudioPayloader, AudioPayloaderConfig},
@@ -72,7 +71,7 @@ fn no_busy_loop_after_skipping_data() {
             fec: false,
             frame_len: 4,
         },
-        Arc::new(DisabledCryptoBackend),
+        disabled_provider(),
     );
     payloader
         .push_frame(Duration::from_millis(0), &[0, 1, 2, 3])

@@ -16,7 +16,7 @@ use sans_io_time::Instant;
 use tracing::{Level, debug, instrument, trace, warn};
 
 use crate::stream::{
-    DynCryptoBackend,
+    CryptoProvider,
     control::{
         encryption::{
             decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
@@ -144,7 +144,7 @@ struct PeerData {
 }
 
 pub struct ControlHost {
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     peer_data: HashMap<ControlPeerId, PeerData>,
     host: EnetHost,
     events: VecDeque<ControlHostEvent>,
@@ -155,7 +155,7 @@ impl ControlHost {
     pub fn new(
         now: Instant,
         config: ControlHostConfig,
-        crypto_backend: DynCryptoBackend,
+        crypto_backend: CryptoProvider,
     ) -> Result<Self, Error> {
         Ok(Self {
             crypto_backend,

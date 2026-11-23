@@ -19,7 +19,7 @@ use sans_io_time::Instant;
 use tracing::{Level, debug, info, instrument, trace, warn};
 
 use crate::stream::{
-    DynCryptoBackend,
+    CryptoProvider,
     control::{
         input_batcher::{ClientInputEvent, InputBatcher},
         packet::{
@@ -84,7 +84,7 @@ impl ControlStream {
     pub fn new(
         now: Instant,
         config: ControlStreamConfig,
-        crypto_backend: DynCryptoBackend,
+        crypto_backend: CryptoProvider,
     ) -> Result<Self, Error> {
         debug!("new control stream");
 

@@ -14,7 +14,7 @@ use sans_io_time::Instant;
 use tracing::{Level, debug, info, instrument, trace};
 
 use crate::stream::{
-    DynCryptoBackend,
+    CryptoProvider,
     ping::{
         packet::SunshinePing,
         sender::{PingSender, PingSenderConfig},
@@ -67,7 +67,7 @@ pub struct VideoStream {
 
 impl VideoStream {
     #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(now: Instant, config: VideoStreamConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(now: Instant, config: VideoStreamConfig, crypto_backend: CryptoProvider) -> Self {
         debug!("new video stream");
 
         let depayloader = VideoDepayloader::new(config.queue, crypto_backend);

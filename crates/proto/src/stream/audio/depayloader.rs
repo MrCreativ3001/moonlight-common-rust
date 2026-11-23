@@ -5,28 +5,17 @@ use std::{
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
-use moonlight_common_types::{
-    error::Error,
-    stream::{audio::AudioFrame, connection::SunshineEncryption},
-};
+use moonlight_common_types::{audio::AudioFrame, encryption::SunshineEncryption, error::Error};
 use thiserror::Error;
 
 use tracing::{Level, debug_span, info, instrument, trace, warn};
 
-use crate::{
-    crypto::round_to_pkcs7_safe_len,
-    stream::{
-        DynCryptoBackend,
-        audio::{
-            create_audio_reed_solomon,
-            packet::{
-                AudioFecHeader, INVALID_OPUS_HEADER, RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_HEADER,
-                RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
-                RtpAudioHeader,
-            },
-        },
-    },
+use moonlight_common_types::audio::packet::{
+    AudioFecHeader, INVALID_OPUS_HEADER, RTP_AUDIO_DATA_SHARDS, RTP_AUDIO_HEADER,
+    RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
 };
+
+use crate::{crypto::CryptoProvider, stream::audio::create_audio_reed_solomon};
 
 #[cfg(test)]
 #[path = "./depayloader_tests.rs"]
@@ -77,7 +66,7 @@ struct FecPacket {
 
 #[derive(Debug)]
 pub struct AudioDepayloader {
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     encryption: Option<SunshineEncryption>,
     current_sequence_number: u16,
     data_packets: BTreeMap<u16, DataPacket>,
@@ -87,7 +76,7 @@ pub struct AudioDepayloader {
 
 impl AudioDepayloader {
     #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(config: AudioDepayloaderConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(config: AudioDepayloaderConfig, crypto_backend: CryptoProvider) -> Self {
         let decoder = if config.fec {
             Some(create_audio_reed_solomon())
         } else {

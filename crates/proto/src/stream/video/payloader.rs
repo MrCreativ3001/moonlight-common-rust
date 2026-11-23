@@ -18,7 +18,7 @@ use tracing::{Level, instrument, trace, warn};
 use crate::{
     crypto::disabled::DisabledCryptoBackend,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         video::{
             depayloader::create_video_reed_solomon,
             packet::{
@@ -79,7 +79,7 @@ struct Encryption {
 }
 
 pub struct VideoPayloader {
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     payload_len: usize,
     max_data_shards_per_block: usize,
     fec_config: Option<VideoPayloaderFecConfig>,
@@ -105,7 +105,7 @@ impl VideoPayloader {
     }
 
     #[instrument(level = Level::DEBUG)]
-    pub fn new(mut config: VideoPayloaderConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(mut config: VideoPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
         // TODO: don't panic, but use errors instead
         let header_size = video_header_size(config.encryption.is_some());
         assert!(

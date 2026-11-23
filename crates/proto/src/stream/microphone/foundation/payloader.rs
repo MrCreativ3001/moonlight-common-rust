@@ -7,7 +7,7 @@ use thiserror::Error;
 use crate::{
     crypto::round_to_pkcs7_safe_len,
     stream::{
-        DynCryptoBackend,
+        CryptoProvider,
         microphone::foundation::packet::{
             FOUNDATION_MAX_MIC_PACKET_SIZE, FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_IV_LEN,
             FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
@@ -39,14 +39,14 @@ pub struct FoundationMicPayloaderConfig {
 /// Foundation Extension
 #[derive(Debug)]
 pub struct FoundationMicPayloader {
-    crypto_backend: DynCryptoBackend,
+    crypto_backend: CryptoProvider,
     config: FoundationMicPayloaderConfig,
     packets: VecDeque<Bytes>,
     sequence_number: u16,
 }
 
 impl FoundationMicPayloader {
-    pub fn new(config: FoundationMicPayloaderConfig, crypto_backend: DynCryptoBackend) -> Self {
+    pub fn new(config: FoundationMicPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
         Self {
             crypto_backend,
             config,
