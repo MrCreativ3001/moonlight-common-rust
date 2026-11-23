@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 use moonlight_common_types::audio::packet::{
     AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
@@ -6,8 +6,7 @@ use moonlight_common_types::audio::packet::{
 };
 use moonlight_common_types::encryption::{AesIv, AesKey, SunshineEncryption};
 
-use crate::crypto::CryptoProvider;
-use crate::crypto::disabled::disabled_provider;
+use crate::crypto::SharedCryptoProvider;
 use crate::stream::audio::payloader::{AudioPayloader, AudioPayloaderConfig};
 
 fn construct_data_packet(rtp_header: RtpAudioHeader, data: &[u8]) -> Vec<u8> {
@@ -52,14 +51,11 @@ pub fn nofec() {
     let third_data = &[8, 9, 10, 11];
     let fourth_data = &[12, 13, 14, 15];
 
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            fec: false,
-            frame_len: 4,
-            encryption: None,
-        },
-        disabled_provider(),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        fec: false,
+        frame_len: 4,
+        encryption: None,
+    });
 
     payloader
         .push_frame(Duration::from_millis(0), first_data)
@@ -156,14 +152,11 @@ pub fn fec() {
     let first_fec = &[136, 137, 138, 139];
     let second_fec = &[36, 37, 38, 39];
 
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            fec: true,
-            frame_len: 4,
-            encryption: None,
-        },
-        disabled_provider(),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        fec: true,
+        frame_len: 4,
+        encryption: None,
+    });
 
     println!("First frame");
     payloader
@@ -307,14 +300,11 @@ pub fn nofec_sunshine() {
     let frame3 = &SUNSHINE_PACKET3[RtpAudioHeader::SIZE..];
     let frame4 = &SUNSHINE_PACKET4[RtpAudioHeader::SIZE..];
 
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            fec: true,
-            frame_len: frame1.len(),
-            encryption: None,
-        },
-        disabled_provider(),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        fec: true,
+        frame_len: frame1.len(),
+        encryption: None,
+    });
 
     payloader.set_sequence_number(92);
 
@@ -346,7 +336,7 @@ pub fn nofec_sunshine() {
 }
 
 #[allow(unused)]
-fn nofec_sunshine_encrypted(crypto: CryptoProvider) {
+fn nofec_sunshine_encrypted(crypto: SharedCryptoProvider) {
     let mut payloader = AudioPayloader::new(
         AudioPayloaderConfig {
             fec: true,

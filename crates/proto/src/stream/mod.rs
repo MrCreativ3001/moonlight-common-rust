@@ -6,36 +6,33 @@
 use std::{
     fmt::Debug,
     net::{IpAddr, SocketAddr},
-    sync::Arc,
     time::Duration,
 };
 
 use moonlight_common_internal::ports::{DEFAULT_AUDIO_PORT, DEFAULT_VIDEO_PORT};
 use moonlight_common_types::{
-    error::Error,
-    server::ServerVersion,
-    stream::{
-        audio::{AudioConfig, OpusMultistreamConfig},
-        connection::{
-            EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
-            RawHostFeatures, StreamingConfig,
-        },
-        sdp::{
-            client::{ClientSdp, MoonlightFeatureFlags, SunshineEncryptionFlags},
-            server::ServerSdp,
-        },
-        video::{ServerCodecModeSupport, VideoCapabilities, VideoFormat, VideoFormats, VideoSetup},
+    audio::{AudioConfig, OpusMultistreamConfig},
+    connection::{
+        EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
+        RawHostFeatures, StreamingConfig,
     },
+    control::packet::ControlPacket,
+    error::Error,
+    sdp::{
+        client::{ClientSessionDescription, MoonlightFeatureFlags, SunshineEncryptionFlags},
+        server::ServerSessionDescription,
+    },
+    server::ServerVersion,
+    video::{ServerCodecModeSupport, VideoCapabilities, VideoFormat, VideoFormats, VideoSetup},
 };
 use thiserror::Error;
 use tracing::{Level, debug, info, instrument, warn};
 
 use crate::{
-    crypto::{CryptoBackend, disabled::DisabledCryptoBackend},
+    crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED},
     stream::{
         audio::stream::{AudioStream, AudioStreamConfig},
         control::{
-            packet::ControlPacket,
             peer::ControlEncryptionMethod,
             stream::{ControlStream, ControlStreamConfig},
         },
@@ -151,7 +148,7 @@ pub enum MoonlightStreamSetupOutput {
 
 #[derive(Debug)]
 struct Sdp {
-    client_sdp: ClientSdp,
+    client_sdp: ClientSessionDescription,
     opus_config: OpusMultistreamConfig,
     video_format: VideoFormat,
 }
@@ -171,7 +168,7 @@ pub struct MoonlightStreamSetup {
     client_config: MoonlightStreamConfig,
     client_settings: MoonlightStreamSettings,
     video_capabilities: VideoCapabilities,
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     rtsp: RtspClient,
     sdp: Option<Sdp>,
     server_version: ServerVersion,
@@ -217,7 +214,7 @@ impl MoonlightStreamSetup {
             now,
             config,
             settings,
-            Arc::new(DisabledCryptoBackend) as _,
+            CRYPTO_PROVIDER_DISABLED,
             video_capabilities,
         )
     }
@@ -233,12 +230,12 @@ impl MoonlightStreamSetup {
     ///
     /// To obtain a [MoonlightStreamConfig] you can use a [MoonlightClient](crate::high::MoonlightClient) and call the [MoonlightClient::start_stream](crate::high::MoonlightClient::start_stream) function.
     ///
-    #[instrument(level = Level::DEBUG, skip(crypto_backend), err)]
+    #[instrument(level = Level::DEBUG, skip(crypto_provider), err)]
     pub fn new(
         now: Instant,
         config: MoonlightStreamConfig,
         mut settings: MoonlightStreamSettings,
-        crypto_backend: CryptoProvider,
+        crypto_provider: SharedCryptoProvider,
         video_capabilities: VideoCapabilities,
     ) -> Result<Self, Error> {
         // https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L976-L994
@@ -295,7 +292,7 @@ impl MoonlightStreamSetup {
         let mut this = Self {
             client_settings: settings,
             video_capabilities,
-            crypto_backend: crypto_backend.clone(),
+            crypto_provider,
             last_now: now,
             rtsp: RtspClient::new(
                 RtspClientConfig {
@@ -304,7 +301,7 @@ impl MoonlightStreamSetup {
                     client_version,
                     aes_key: Some(config.encryption.aes_key),
                 },
-                crypto_backend,
+                crypto_provider,
             ),
             server_version: config.version,
             client_config: config,
@@ -426,7 +423,7 @@ impl MoonlightStreamSetup {
                                     sunshine_encryption: encrypted
                                         .then_some(self.client_config.encryption),
                                 },
-                                self.crypto_backend.clone(),
+                                self.crypto_provider,
                             );
 
                             self.state = State::RtspSetupAudioReceive {
@@ -496,7 +493,7 @@ impl MoonlightStreamSetup {
                                     fps: self.client_settings.fps,
                                     sunshine_ping: video_setup.sunshine_ping.clone(),
                                 },
-                                self.crypto_backend.clone(),
+                                self.crypto_provider.clone(),
                             );
 
                             self.state = State::RtspSetupVideoReceive {
@@ -558,7 +555,7 @@ impl MoonlightStreamSetup {
                                     addr,
                                     encryption: encrypted.then_some(self.client_config.encryption),
                                 },
-                                self.crypto_backend.clone(),
+                                self.crypto_provider.clone(),
                             );
 
                             self.state = State::RtspSetupFoundationMicReceive {
@@ -636,7 +633,7 @@ impl MoonlightStreamSetup {
                                         .apollo_permissions
                                         .clone(),
                                 },
-                                self.crypto_backend.clone(),
+                                self.crypto_provider.clone(),
                             )
                             .expect("failed to create control stream");
 
@@ -836,8 +833,11 @@ impl MoonlightStreamSetup {
 
     fn generate_client_sdp(
         &self,
-        server_sdp: &ServerSdp,
-    ) -> Result<(ClientSdp, OpusMultistreamConfig, VideoFormat), MoonlightStreamSetupError> {
+        server_sdp: &ServerSessionDescription,
+    ) -> Result<
+        (ClientSessionDescription, OpusMultistreamConfig, VideoFormat),
+        MoonlightStreamSetupError,
+    > {
         // TODO: implement other changes from that fn: https://github.com/moonlight-stream/moonlight-common-c/blob/3a377e7d7be7776d68a57828ae22283144285f90/src/SdpGenerator.c#L255-L543
 
         // -- Moonlight Features
@@ -1088,7 +1088,7 @@ impl MoonlightStreamSetup {
         };
 
         // TODO: only generate the sdp in the announce stage so we know the video port
-        let client_sdp = ClientSdp::new(
+        let client_sdp = ClientSessionDescription::new(
             StreamingConfig::Local,
             self.server_version,
             self.rtsp.target_addr().addr.ip(),
