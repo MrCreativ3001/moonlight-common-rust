@@ -16,7 +16,7 @@ use thiserror::Error;
 use tracing::{Level, debug, info, instrument, trace};
 
 use crate::{
-    crypto::{CryptoProvider, disabled::disabled_provider},
+    crypto::{CryptoProvider, SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED},
     stream::{
         audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
         ping::{
@@ -67,14 +67,17 @@ pub struct AudioStream {
 }
 
 impl AudioStream {
+    #[instrument(level = Level::DEBUG)]
     pub fn new_unencrypted(now: Instant, config: AudioStreamConfig) -> Self {
-        Self::new(now, config, disabled_provider())
+        Self::new(now, config, CRYPTO_PROVIDER_DISABLED)
     }
-}
 
-impl AudioStream {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(now: Instant, config: AudioStreamConfig, crypto_backend: CryptoProvider) -> Self {
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
+    pub fn new(
+        now: Instant,
+        config: AudioStreamConfig,
+        crypto_provider: SharedCryptoProvider,
+    ) -> Self {
         debug!("new audio stream");
 
         Self {
@@ -97,7 +100,7 @@ impl AudioStream {
                     fec: config.fec,
                     encryption: config.sunshine_encryption,
                 },
-                crypto_backend,
+                crypto_provider,
             ),
             events: Default::default(),
         }

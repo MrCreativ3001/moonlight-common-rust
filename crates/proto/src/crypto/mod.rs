@@ -11,6 +11,8 @@ pub mod disabled;
 
 // TODO: switch to in place encryption?
 
+pub type SharedCryptoProvider = &'static CryptoProvider;
+
 #[derive(Debug, Clone, Copy)]
 pub struct CryptoProvider {
     pub aes_128_gcm_provider: &'static dyn Aes128GcmProvider,
@@ -22,7 +24,9 @@ pub struct CryptoProvider {
     pub random_provider: &'static dyn RandomProvider,
 }
 
-pub trait Aes128GcmProvider {
+pub trait CryptoSafe: Sync + Send + Debug {}
+
+pub trait Aes128GcmProvider: CryptoSafe {
     fn encrypt_aes_128_gcm_in_place(
         &self,
         key: &[u8],
@@ -67,7 +71,7 @@ pub trait Aes128GcmProvider {
 }
 
 /// AES-CBC with PKCS7 padding
-pub trait Aes128CbcProvider {
+pub trait Aes128CbcProvider: CryptoSafe {
     /// Encrypt using AES-CBC with PKCS7 padding.
     /// Returns number of bytes written after adding padding.
     ///
@@ -127,11 +131,11 @@ pub const fn round_to_pkcs7_padded_len(x: usize) -> usize {
     (x.div_ceil(BLOCK_SIZE) + 1) * BLOCK_SIZE
 }
 
-pub trait Sha1Provider {
+pub trait Sha1Provider: CryptoSafe {
     fn sha1(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error>;
 }
 
-pub trait Sha256Provider {
+pub trait Sha256Provider: CryptoSafe {
     fn sha256(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error>;
 }
 
@@ -145,7 +149,7 @@ pub struct PrivateKey<Buf> {
     pub der: Buf,
 }
 
-pub trait SignatureProvider: Send + Sync {
+pub trait SignatureProvider: CryptoSafe {
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Vec<u8>, Error>;
 
     fn verify_signature(
@@ -158,7 +162,7 @@ pub trait SignatureProvider: Send + Sync {
     fn certificate_signature(&self, certificate: Certificate<&[u8]>) -> Result<Vec<u8>, Error>;
 }
 
-pub trait TlsProvider {
+pub trait TlsProvider: CryptoSafe {
     fn new_client(
         &self,
         server_name: &str,
@@ -167,7 +171,7 @@ pub trait TlsProvider {
     ) -> Result<Box<dyn TlsConnection>, Error>;
 }
 
-pub trait TlsConnection {
+pub trait TlsConnection: Send {
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error>;
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;
 
@@ -175,6 +179,6 @@ pub trait TlsConnection {
     fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;
 }
 
-pub trait RandomProvider: Send + Sync {
+pub trait RandomProvider: CryptoSafe {
     fn random_bytes(&self, output: &mut [u8]) -> Result<(), Error>;
 }

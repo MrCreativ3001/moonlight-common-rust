@@ -15,7 +15,13 @@ use moonlight_common_types::audio::packet::{
     RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
 };
 
-use crate::{crypto::CryptoProvider, stream::audio::create_audio_reed_solomon};
+use crate::{
+    crypto::{
+        CryptoProvider, SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED,
+        round_to_pkcs7_padded_len,
+    },
+    stream::audio::create_audio_reed_solomon,
+};
 
 #[cfg(test)]
 #[path = "./depayloader_tests.rs"]
@@ -66,7 +72,7 @@ struct FecPacket {
 
 #[derive(Debug)]
 pub struct AudioDepayloader {
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     encryption: Option<SunshineEncryption>,
     current_sequence_number: u16,
     data_packets: BTreeMap<u16, DataPacket>,
@@ -75,8 +81,13 @@ pub struct AudioDepayloader {
 }
 
 impl AudioDepayloader {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(config: AudioDepayloaderConfig, crypto_backend: CryptoProvider) -> Self {
+    #[instrument(level = Level::DEBUG)]
+    pub fn new_unencrypted(config: AudioDepayloaderConfig) -> Self {
+        Self::new(config, CRYPTO_PROVIDER_DISABLED)
+    }
+
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
+    pub fn new(config: AudioDepayloaderConfig, crypto_provider: SharedCryptoProvider) -> Self {
         let decoder = if config.fec {
             Some(create_audio_reed_solomon())
         } else {
@@ -84,7 +95,7 @@ impl AudioDepayloader {
         };
 
         Self {
-            crypto_backend,
+            crypto_provider,
             encryption: config.encryption,
             current_sequence_number: 0,
             data_packets: Default::default(),
@@ -139,10 +150,10 @@ impl AudioDepayloader {
 
                 // Ensure output buffer is big enough
                 let mut unencrypted_buffer =
-                    BytesMut::zeroed(round_to_pkcs7_safe_len(encrypted_output.buffer.len()));
+                    BytesMut::zeroed(round_to_pkcs7_padded_len(encrypted_output.buffer.len()));
 
                 // Decrypt
-                let len = match self.crypto_backend.decrypt_aes_cbc(
+                let len = match self.crypto_provider.decrypt_aes_cbc(
                     &aes_key,
                     &iv,
                     &encrypted_output.buffer,

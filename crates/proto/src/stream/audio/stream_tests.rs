@@ -6,16 +6,13 @@ use std::{
 use moonlight_common_types::audio::OpusMultistreamConfig;
 use sans_io_time::Instant;
 
-use crate::{
-    crypto::disabled::disabled_provider,
-    stream::{
-        audio::{
-            payloader::{AudioPayloader, AudioPayloaderConfig},
-            stream::{AudioStream, AudioStreamConfig},
-        },
-        ping::sender::{PingSender, PingSenderConfig},
-        runtime::{Receive, Transmit, UdpStream, drive_until},
+use crate::stream::{
+    audio::{
+        payloader::{AudioPayloader, AudioPayloaderConfig},
+        stream::{AudioStream, AudioStreamConfig},
     },
+    ping::sender::{PingSender, PingSenderConfig},
+    runtime::{Receive, Transmit, UdpStream, drive_until},
 };
 
 const ADDR: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(192, 168, 178, 1), 48000));
@@ -65,14 +62,11 @@ fn no_busy_loop_after_skipping_data() {
         },
     );
 
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: false,
-            frame_len: 4,
-        },
-        disabled_provider(),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: false,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), &[0, 1, 2, 3])
         .unwrap();

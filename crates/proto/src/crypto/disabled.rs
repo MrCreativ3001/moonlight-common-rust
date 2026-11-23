@@ -13,6 +13,4 @@ impl From<CryptoProviderDisabledError> for Error {
     }
 }
 
-pub fn disabled_provider() -> CryptoProvider {
-    todo!()
-}
+pub const CRYPTO_PROVIDER_DISABLED: &'static CryptoProvider = todo!();

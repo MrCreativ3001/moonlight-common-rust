@@ -13,7 +13,7 @@ use moonlight_common_types::{
 use thiserror::Error;
 
 use crate::{
-    crypto::{CryptoProvider, round_to_pkcs7_padded_len},
+    crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED, round_to_pkcs7_padded_len},
     stream::audio::create_audio_reed_solomon,
 };
 
@@ -44,7 +44,7 @@ impl From<AudioPayloaderError> for Error {
 pub struct AudioPayloader {
     // config options
     #[allow(unused)]
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     reed_solomon: Option<ReedSolomon>,
     frame_len: usize,
     encryption: Option<SunshineEncryption>,
@@ -56,11 +56,15 @@ pub struct AudioPayloader {
 }
 
 impl AudioPayloader {
-    pub fn new(config: AudioPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
+    pub fn new_unencrypted(config: AudioPayloaderConfig) -> Self {
+        Self::new(config, CRYPTO_PROVIDER_DISABLED)
+    }
+
+    pub fn new(config: AudioPayloaderConfig, crypto_provider: SharedCryptoProvider) -> Self {
         debug_assert!(config.frame_len > 0);
 
         Self {
-            crypto_backend,
+            crypto_provider,
             reed_solomon: config.fec.then(create_audio_reed_solomon),
             encryption: config.encryption,
             frame_len: config.frame_len,
@@ -106,7 +110,7 @@ impl AudioPayloader {
                     .to_be_bytes(),
             );
 
-            self.crypto_backend
+            self.crypto_provider
                 .encrypt_aes_cbc(&encryption.aes_key, &iv, frame, payload)?
         } else {
             payload[0..self.frame_len].copy_from_slice(frame);

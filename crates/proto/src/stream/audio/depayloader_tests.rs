@@ -1,10 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
 use bytes::Bytes;
-use moonlight_common_types::stream::audio::AudioFrame;
+use moonlight_common_types::audio::AudioFrame;
 
 use crate::{
-    crypto::disabled::DisabledCryptoBackend,
+    crypto::disabled::CRYPTO_PROVIDER_DISABLED,
     stream::audio::{
         depayloader::{AudioDepayloader, AudioDepayloaderConfig},
         payloader::{AudioPayloader, AudioPayloaderConfig},
@@ -25,7 +25,7 @@ fn nofec() {
             fec: false,
             frame_len: 4,
         },
-        Arc::new(DisabledCryptoBackend),
+        CRYPTO_PROVIDER_DISABLED,
     );
     payloader
         .push_frame(Duration::from_millis(0), first_data)
@@ -42,13 +42,10 @@ fn nofec() {
 
     // -- Test Depayloader
     // Create Depayloader
-    let mut depayloader = AudioDepayloader::new(
-        AudioDepayloaderConfig {
-            encryption: None,
-            fec: false,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut depayloader = AudioDepayloader::new_unencrypted(AudioDepayloaderConfig {
+        encryption: None,
+        fec: false,
+    });
 
     // Handle packets
     depayloader
@@ -104,14 +101,11 @@ fn nofec_reorder() {
     let fourth_data = &[12, 13, 14, 15];
 
     // Create Payloader
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: false,
-            frame_len: 4,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: false,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), first_data)
         .unwrap();
@@ -131,13 +125,10 @@ fn nofec_reorder() {
 
     // -- Test Depayloader
     // Create Depayloader
-    let mut depayloader = AudioDepayloader::new(
-        AudioDepayloaderConfig {
-            encryption: None,
-            fec: false,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut depayloader = AudioDepayloader::new_unencrypted(AudioDepayloaderConfig {
+        encryption: None,
+        fec: false,
+    });
 
     // Handle packets
     depayloader.handle_packet(&fourth_packet).unwrap();
@@ -190,14 +181,11 @@ fn nofec_loss_norecover() {
     let fifth_data = &[8, 9, 10, 11];
 
     // Create Payloader
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: false,
-            frame_len: 4,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: false,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), first_data)
         .unwrap();
@@ -221,13 +209,10 @@ fn nofec_loss_norecover() {
 
     // -- Test Depayloader
     // Create Depayloader
-    let mut depayloader = AudioDepayloader::new(
-        AudioDepayloaderConfig {
-            encryption: None,
-            fec: false,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut depayloader = AudioDepayloader::new_unencrypted(AudioDepayloaderConfig {
+        encryption: None,
+        fec: false,
+    });
 
     depayloader.handle_packet(&fourth_packet).unwrap();
     assert_eq!(depayloader.poll_frame().unwrap(), None);
@@ -283,14 +268,11 @@ fn fec() {
     let fourth_data = &[12, 13, 14, 15];
 
     // Create Payloader
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: true,
-            frame_len: 4,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: true,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), first_data)
         .unwrap();
@@ -306,13 +288,10 @@ fn fec() {
 
     // -- Test Depayloader
     // Create Depayloader
-    let mut depayloader = AudioDepayloader::new(
-        AudioDepayloaderConfig {
-            encryption: None,
-            fec: false,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut depayloader = AudioDepayloader::new_unencrypted(AudioDepayloaderConfig {
+        encryption: None,
+        fec: false,
+    });
 
     depayloader
         .handle_packet(&payloader.poll_packet().unwrap())
@@ -377,14 +356,11 @@ fn fec_loss_recover() {
     let fourth_data = &[12, 13, 14, 15];
 
     // Create Payloader
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: true,
-            frame_len: 4,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: true,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), first_data)
         .unwrap();
@@ -400,13 +376,10 @@ fn fec_loss_recover() {
 
     // -- Test Depayloader
     // Create Depayloader
-    let mut depayloader = AudioDepayloader::new(
-        AudioDepayloaderConfig {
-            encryption: None,
-            fec: true,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut depayloader = AudioDepayloader::new_unencrypted(AudioDepayloaderConfig {
+        encryption: None,
+        fec: true,
+    });
 
     depayloader
         .handle_packet(&payloader.poll_packet().unwrap())
