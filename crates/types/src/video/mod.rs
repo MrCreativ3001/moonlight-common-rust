@@ -1,10 +1,10 @@
 use std::{
     fmt::{self, Display, Formatter},
     ops::Deref,
-    time::Duration,
 };
 
 use bitflags::bitflags;
+use bytes::Bytes;
 use moonlight_common_internal::bindings::{
     BUFFER_TYPE_PICDATA, BUFFER_TYPE_PPS, BUFFER_TYPE_SPS, BUFFER_TYPE_VPS, COLOR_RANGE_FULL,
     COLOR_RANGE_LIMITED, COLORSPACE_REC_601, COLORSPACE_REC_709, COLORSPACE_REC_2020, DR_NEED_IDR,
@@ -18,8 +18,11 @@ use moonlight_common_internal::bindings::{
     VIDEO_FORMAT_MASK_YUV444,
 };
 use num_derive::FromPrimitive;
-use smallvec::SmallVec;
 
+use crate::video::frame::VideoFrame;
+
+pub mod frame;
+mod nal;
 pub mod packet;
 
 bitflags! {
@@ -42,7 +45,7 @@ bitflags! {
 
 #[repr(u32)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Debug, Clone, Copy, FromPrimitive)]
+#[derive(Debug, Clone, Copy, FromPrimitive, PartialEq)]
 pub enum ColorSpace {
     Rec601 = COLORSPACE_REC_601,
     Rec709 = COLORSPACE_REC_709,
@@ -273,13 +276,13 @@ pub struct VideoFrameBuffer<Buf> {
 }
 
 impl<Buf> VideoFrameBuffer<Buf> {
-    pub fn to_vec(&self) -> VideoFrameBuffer<Vec<u8>>
+    pub fn to_bytes(&self) -> VideoFrameBuffer<Bytes>
     where
         Buf: AsRef<[u8]>,
     {
         VideoFrameBuffer {
             buffer_type: self.buffer_type,
-            data: Buf::as_ref(&self.data).to_vec(),
+            data: Bytes::copy_from_slice(self.data.as_ref()),
         }
     }
 
@@ -305,79 +308,6 @@ impl Deref for FrameIndex {
     }
 }
 
-pub type VideoDecodeUnitBuffers<Buf> = SmallVec<[VideoFrameBuffer<Buf>; 4]>;
-
-/// A decode unit describes a buffer chain of video data from multiple packets
-// TODO: combine this type with the VideoFrame from the proto impl
-#[derive(Debug, Clone)]
-pub struct VideoDecodeUnit<Buf> {
-    /// Frame Number
-    pub frame_number: FrameIndex,
-
-    pub frame_type: FrameType,
-
-    /// Optional host processing latency of the frame, in 1/10 ms units.
-    /// Zero when the host doesn't provide the latency data
-    /// or frame processing latency is not applicable to the current frame
-    /// (happens when the frame is repeated).
-    pub frame_processing_latency: Option<Duration>,
-
-    // TODO
-    /// Receive time of first buffer. This value uses an implementation-defined epoch,
-    /// but the same epoch as enqueueTimeMs and LiGetMillis().
-    // pub receive_time: Duration,
-    /// Time the frame was fully assembled and queued for the video decoder to process.
-    // TODO
-    /// This is also approximately the same time as the final packet was received, so
-    /// enqueueTimeMs - receiveTimeMs is the time taken to receive the frame. At the
-    /// time the decode unit is passed to submitDecodeUnit(), the total queue delay
-    /// can be calculated by LiGetMillis() - enqueueTimeMs.
-    // pub enqueue_time: Duration,
-
-    /// The timestamp that the server sent.
-    /// 90kHz clock time representation.
-    ///
-    /// References:
-    /// - Moonlight common c: <https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/RtpVideoQueue.c#L157>
-    pub timestamp: Duration,
-    /// Provides the colorspace of this frame (see COLORSPACE_* defines above)
-    ///
-    /// Note: This is not currently parsed from the actual bitstream, so if your
-    /// client has access to a bitstream parser, prefer that over this field.
-    pub color_space: ColorSpace,
-    pub buffers: VideoDecodeUnitBuffers<Buf>,
-}
-
-impl<Buf> VideoDecodeUnit<Buf> {
-    pub fn to_vec(&self) -> VideoDecodeUnit<Vec<u8>>
-    where
-        Buf: AsRef<[u8]>,
-    {
-        VideoDecodeUnit {
-            frame_number: self.frame_number,
-            frame_type: self.frame_type,
-            frame_processing_latency: self.frame_processing_latency,
-            timestamp: self.timestamp,
-            color_space: self.color_space,
-            buffers: self.buffers.iter().map(|x| x.to_vec()).collect(),
-        }
-    }
-
-    pub fn as_ref(&self) -> VideoDecodeUnit<&[u8]>
-    where
-        Buf: AsRef<[u8]>,
-    {
-        VideoDecodeUnit {
-            frame_number: self.frame_number,
-            frame_type: self.frame_type,
-            frame_processing_latency: self.frame_processing_latency,
-            timestamp: self.timestamp,
-            color_space: self.color_space,
-            buffers: self.buffers.iter().map(|x| x.as_ref()).collect(),
-        }
-    }
-}
-
 #[derive(Debug, Default)]
 pub struct VideoCapabilities {
     pub reference_frame_invalidation_h264: bool,
@@ -400,7 +330,7 @@ pub trait VideoDecoder {
     /// This callback provides Annex B formatted elementary stream data to the
     /// decoder. If the decoder is unable to process the submitted data for some reason,
     /// it must return DR_NEED_IDR to generate a keyframe.
-    fn submit_decode_unit(&mut self, unit: VideoDecodeUnit<&[u8]>) -> DecodeResult;
+    fn submit_frame(&mut self, unit: VideoFrame<&[u8]>) -> DecodeResult;
 
     /// This callback notifies the decoder that the stream is stopping. Frames may still be submitted but they may be safely discarded.
     fn stop(&mut self);

@@ -1,6 +1,7 @@
-use moonlight_common_types::stream::video::BufferType;
 use num::FromPrimitive;
 use num_derive::FromPrimitive;
+
+use crate::video::BufferType;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromPrimitive)]
