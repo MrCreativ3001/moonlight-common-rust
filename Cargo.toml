@@ -7,8 +7,8 @@ members = [
     "crates/internal",
     "crates/proto",
     "crates/moonlight-common-sys",
-    "bindings",
-    "bindings/uniffi-bindgen",
+    #"bindings",
+    #"bindings/uniffi-bindgen",
 ]
 
 [workspace.dependencies]

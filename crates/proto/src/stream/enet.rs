@@ -7,44 +7,18 @@ use std::{
 };
 
 use bytes::Bytes;
-use moonlight_common_types::error::Error;
+use moonlight_common_types::{error::Error, stream::control::PacketSendError};
 use rusty_enet::{
-    Address, Event, Host, HostSettings, MTU_MAX, PacketReceived, Peer, PeerID, ReadWrite, Socket,
+    Address, Event, Host, HostSettings, MTU_MAX, PacketReceived, Peer, PeerID, Socket,
     SocketOptions,
 };
 use sans_io_time::Instant;
 use tracing::{debug, trace};
 
+use crate::stream::runtime::Transmit;
+
 // TODO: dynamically set timeout, see https://github.com/jabuwu/rusty_enet/issues/4
 // TODO: this seems interesting: https://github.com/zpl-c/enet/blob/8647b6eaea881c86471ae29f732620d299fc20d7/include/enet.h#L296-L488
-
-impl From<rusty_enet::error::HostNewError<ReadWrite<SocketAddr, Infallible>>> for Error {
-    fn from(value: rusty_enet::error::HostNewError<ReadWrite<SocketAddr, Infallible>>) -> Self {
-        match value {
-            rusty_enet::error::HostNewError::BadParameter(parameter) => {
-                Error::Other(parameter.into())
-            }
-            rusty_enet::error::HostNewError::FailedToInitializeSocket(_) => unreachable!(),
-        }
-    }
-}
-
-impl From<rusty_enet::error::PeerSendError> for Error {
-    fn from(value: rusty_enet::error::PeerSendError) -> Self {
-        use rusty_enet::error::PeerSendError;
-
-        match value {
-            PeerSendError::NotConnected => Error::PacketSend(PacketSendError::PeerNotConnected),
-            value => Error::Other(value.into()),
-        }
-    }
-}
-
-impl From<rusty_enet::error::NoAvailablePeers> for Error {
-    fn from(value: rusty_enet::error::NoAvailablePeers) -> Self {
-        Self::Other(value.into())
-    }
-}
 
 pub struct EnetConfig {
     pub peer_count: usize,
@@ -127,7 +101,13 @@ impl EnetHost {
     ) -> Result<PeerID, Error> {
         debug!(remote_addr = ?addr, connect_data = ?data, "enet starting connect");
 
-        let peer = self.enet.connect(addr, channel_count, data)?;
+        let peer = self
+            .enet
+            .connect(addr, channel_count, data)
+            .map_err(|err| {
+                todo!();
+                Error::ENetRequired
+            })?;
 
         Ok(peer.id())
     }
