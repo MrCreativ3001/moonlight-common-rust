@@ -20,6 +20,8 @@ use moonlight_common_internal::bindings::{
 use num_derive::FromPrimitive;
 use smallvec::SmallVec;
 
+pub mod packet;
+
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub struct ServerCodecModeSupport: u32 {

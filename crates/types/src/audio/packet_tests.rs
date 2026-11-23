@@ -1,4 +1,4 @@
-use crate::stream::audio::packet::{
+use crate::audio::packet::{
     AudioFecHeader, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
 };
 

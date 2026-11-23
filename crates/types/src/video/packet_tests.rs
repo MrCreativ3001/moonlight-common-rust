@@ -1,9 +1,10 @@
-use moonlight_common_types::stream::video::ServerFrameType;
-
-use crate::stream::video::packet::{
-    EncryptedVideoHeader, RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader,
-    VideoHeader, VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks,
-    fec_percentage_to_parity_shards, video_header_size,
+use crate::video::{
+    ServerFrameType,
+    packet::{
+        EncryptedVideoHeader, RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader,
+        VideoHeader, VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks,
+        fec_percentage_to_parity_shards, video_header_size,
+    },
 };
 
 #[test]

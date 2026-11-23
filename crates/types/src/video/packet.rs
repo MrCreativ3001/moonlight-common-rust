@@ -1,8 +1,8 @@
+use crate::video::ServerFrameType;
 use bitflags::bitflags;
-use moonlight_common_types::stream::video::ServerFrameType;
 
 #[cfg(test)]
-#[path = "./packet_tests.rs"]
+#[path = "packet_tests.rs"]
 mod packet_tests;
 
 /// This is the desired number of video packets that can be
