@@ -1,13 +1,14 @@
 use std::{fmt, fmt::Write as _, net::Ipv4Addr, str::FromStr};
 
-use moonlight_common_internal::parsing::{
-    parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid,
-};
-use moonlight_common_types::{
+use crate::{
     error::Error,
+    http::helper::parse_doc,
     mac::MacAddress,
     server::{ServerState, ServerType, ServerVersion, apollo::ApolloPermissions},
-    stream::video::ServerCodecModeSupport,
+    video::ServerCodecModeSupport,
+};
+use moonlight_common_internal::parsing::{
+    parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid,
 };
 use roxmltree::Document;
 use tracing::warn;
@@ -246,13 +247,13 @@ impl FromStr for ServerInfoResponse {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         const ERROR_CONTEXT: &str = "http xml: server info";
 
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let state_string = parse_xml_child_text(root, "state")?.to_string();
 
         let mac = match parse_xml_child_text(root, "mac") {
-            Ok(mac) => match mac.parse() {
+            Ok(mac) => match mac.parse::<MacAddress>() {
                 Ok(mac) if mac == MacAddress::from_bytes([0u8; 6]) => None,
                 Ok(mac) => Some(mac),
                 Err(err) => return Err(err.with_context(ERROR_CONTEXT, "mac", mac)),
@@ -282,7 +283,7 @@ impl FromStr for ServerInfoResponse {
 
         let app_version = parse_xml_child_text(root, "appversion")?;
         let mut app_version = app_version
-            .parse()
+            .parse::<ServerVersion>()
             .map_err(|err| err.with_context(ERROR_CONTEXT, "appversion", app_version))?;
 
         let apollo_game_uuid = match parse_xml_child_text(root, "currentgameuuid") {
@@ -331,8 +332,8 @@ impl FromStr for ServerInfoResponse {
         }
 
         let state = state_string
-            .parse()
-            .map_err(|err| err.with_context(ERROR_CONTEXT, "state", state_string))?;
+            .parse::<ServerState>()
+            .map_err(|err| err.with_context(ERROR_CONTEXT, "state", &state_string))?;
 
         Ok(ServerInfoResponse {
             host_name: parse_xml_child_text(root, "hostname")?.to_string(),

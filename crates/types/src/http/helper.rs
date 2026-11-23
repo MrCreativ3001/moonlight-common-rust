@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 
 use roxmltree::{Document, Node};
 
-use moonlight_common_types::error::Error;
+use crate::error::Error;
 
 use moonlight_common_internal::parsing::parse_i32;
 
@@ -32,6 +32,10 @@ where
     Ok(content)
 }
 
+pub fn parse_doc(text: &str) -> Result<Document, Error> {
+    // TODO: maybe integrate this error better?
+    Document::parse(text).map_err(Error::other)
+}
 pub fn parse_xml_root_node<'doc>(doc: &'doc Document) -> Result<Node<'doc, 'doc>, Error> {
     let root = doc
         .root()

@@ -1,9 +1,10 @@
 use std::{fmt, str::FromStr};
 
 use moonlight_common_internal::parsing::parse_u32;
-use moonlight_common_types::error::Error;
 use roxmltree::Document;
 
+use crate::error::Error;
+use crate::http::helper::parse_doc;
 use crate::http::{
     Endpoint, TextResponse,
     helper::{parse_xml_child_text, parse_xml_root_node},
@@ -68,7 +69,7 @@ impl FromStr for ResumeResponse {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let rtsp_session_url = match parse_xml_child_text(root, "sessionUrl0") {

@@ -1,10 +1,11 @@
 use std::{fmt, str::FromStr};
 
-use moonlight_common_internal::parsing::parse_u32;
-use moonlight_common_types::{
+use crate::{
     app::{App, AppId},
     error::Error,
+    http::helper::parse_doc,
 };
+use moonlight_common_internal::parsing::parse_u32;
 use roxmltree::Document;
 
 use crate::http::{
@@ -90,7 +91,7 @@ impl FromStr for AppListResponse {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         const ERROR_CONTEXT: &str = "http xml: app list";
 
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let mut apps = Vec::new();

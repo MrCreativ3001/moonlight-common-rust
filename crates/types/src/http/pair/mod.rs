@@ -7,16 +7,14 @@
 use std::{
     fmt::{self, Debug, Display},
     str::FromStr,
-    sync::Arc,
 };
 
+use crate::error::Error;
 use moonlight_common_internal::parsing::parse_i32;
-use moonlight_common_types::{error::Error, server::ServerVersion};
 use roxmltree::Node;
 
 use crate::http::{
-    ClientIdentifier, ClientSecret, Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request,
-    ServerIdentifier, TextResponse,
+    Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
     helper::parse_xml_child_text,
     pair::{
         phase1::{PairPhase1Request, PairPhase1Response},
@@ -43,26 +41,6 @@ pub struct PairPin {
 }
 
 impl PairPin {
-    pub fn new_random<Crypto>(crypto_backend: &Crypto) -> Result<Self, Error>
-    where
-        Crypto: PairingCryptoBackend,
-    {
-        let mut random = [0; 4];
-        crypto_backend.random_bytes(&mut random)?;
-
-        // The values must be inside of the range
-        #[allow(clippy::unwrap_used)]
-        let pin = PairPin::new(
-            random[0] % 10,
-            random[1] % 10,
-            random[2] % 10,
-            random[3] % 10,
-        )
-        .unwrap();
-
-        Ok(pin)
-    }
-
     pub fn new(n1: u8, n2: u8, n3: u8, n4: u8) -> Option<Self> {
         let range = 0..10;
 
@@ -239,104 +217,4 @@ fn parse_xml_child_paired<'doc, 'node>(
         parse_xml_child_text(list_node, "paired")?,
     )?;
     Ok(paired == 1)
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HashAlgorithm {
-    Sha1,
-    Sha256,
-}
-
-impl HashAlgorithm {
-    pub const MAX_HASH_LEN: usize = 32;
-
-    pub fn hash_len(&self) -> usize {
-        match self {
-            Self::Sha1 => 20,
-            Self::Sha256 => 32,
-        }
-    }
-}
-
-fn hash_algorithm_for_server(server_version: ServerVersion) -> HashAlgorithm {
-    if server_version.major >= 7 {
-        HashAlgorithm::Sha256
-    } else {
-        HashAlgorithm::Sha1
-    }
-}
-
-pub trait PairingCryptoBackend {
-    fn generate_client_identity(&self) -> Result<(ClientIdentifier, ClientSecret), Error>;
-
-    /// Hashes data into the output buffer provided.
-    fn hash(&self, algorithm: HashAlgorithm, data: &[u8], output: &mut [u8]) -> Result<(), Error>;
-
-    /// Puts random bytes into data.
-    fn random_bytes(&self, data: &mut [u8]) -> Result<(), Error>;
-
-    /// Encrypts plaintext using aes 128 bit ecb with the provided key.
-    fn encrypt_aes(&self, key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error>;
-
-    /// Decrypts plaintext using aes 128 bit ecb with the provided key.
-    fn decrypt_aes(&self, key: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error>;
-
-    fn client_signature(&self, client_certificate: &ClientIdentifier) -> Result<Vec<u8>, Error>;
-    fn server_signature(&self, server_certificate: &ServerIdentifier) -> Result<Vec<u8>, Error>;
-
-    /// Verifies the signature using sha256
-    fn verify_signature(
-        &self,
-        server_secret: &[u8],
-        server_signature: &[u8],
-        server_certificate: &ServerIdentifier,
-    ) -> Result<bool, Error>;
-
-    /// Signs the data using sha256
-    fn sign_data(&self, private_key: &ClientSecret, data: &[u8]) -> Result<Vec<u8>, Error>;
-}
-
-impl<T> PairingCryptoBackend for Arc<T>
-where
-    T: PairingCryptoBackend,
-{
-    fn generate_client_identity(&self) -> Result<(ClientIdentifier, ClientSecret), Error> {
-        T::generate_client_identity(self)
-    }
-
-    fn decrypt_aes(&self, key: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
-        T::decrypt_aes(self, key, ciphertext)
-    }
-
-    fn encrypt_aes(&self, key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error> {
-        T::encrypt_aes(self, key, plaintext)
-    }
-
-    fn hash(&self, algorithm: HashAlgorithm, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
-        T::hash(self, algorithm, data, output)
-    }
-
-    fn random_bytes(&self, data: &mut [u8]) -> Result<(), Error> {
-        T::random_bytes(self, data)
-    }
-
-    fn sign_data(&self, private_key: &ClientSecret, data: &[u8]) -> Result<Vec<u8>, Error> {
-        T::sign_data(self, private_key, data)
-    }
-
-    fn client_signature(&self, client_certificate: &ClientIdentifier) -> Result<Vec<u8>, Error> {
-        T::client_signature(self, client_certificate)
-    }
-    fn server_signature(&self, server_certificate: &ServerIdentifier) -> Result<Vec<u8>, Error> {
-        T::server_signature(self, server_certificate)
-    }
-
-    fn verify_signature(
-        &self,
-        server_secret: &[u8],
-        server_signature: &[u8],
-        server_cert: &ServerIdentifier,
-    ) -> Result<bool, Error> {
-        T::verify_signature(self, server_secret, server_signature, server_cert)
-    }
 }

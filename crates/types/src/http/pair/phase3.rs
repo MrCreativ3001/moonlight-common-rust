@@ -1,7 +1,7 @@
 use std::{fmt, str::FromStr};
 
+use crate::{error::Error, http::helper::parse_doc};
 use moonlight_common_internal::parsing::parse_hex;
-use moonlight_common_types::error::Error;
 use roxmltree::Document;
 
 use crate::http::{
@@ -105,7 +105,7 @@ impl FromStr for PairPhase3Response {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         const ERROR_CONTEXT: &str = "http xml: pair 3";
 
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let paired = parse_xml_child_paired(ERROR_CONTEXT, root)?;

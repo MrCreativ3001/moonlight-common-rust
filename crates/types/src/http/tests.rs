@@ -1,16 +1,14 @@
 use std::{borrow::Cow, collections::HashMap, fmt::Debug, net::Ipv4Addr, str::FromStr};
 
-use moonlight_common_types::{
+use crate::{
     app::{App, AppId},
+    audio::AudioConfig,
+    control::ActiveGamepads,
+    encryption::{AesIv, AesKey},
     error::Error,
     mac::MacAddress,
     server::{ServerState, ServerVersion, apollo::ApolloPermissions},
-    stream::{
-        audio::AudioConfig,
-        connection::{AesIv, AesKey},
-        control::ActiveGamepads,
-        video::ServerCodecModeSupport,
-    },
+    video::ServerCodecModeSupport,
 };
 use roxmltree::{Document, Node};
 use tracing::debug;

@@ -3,15 +3,14 @@ use std::{
     str::FromStr,
 };
 
-use moonlight_common_internal::parsing::{parse_error, parse_i32, parse_number_as_bool, parse_u32};
-use moonlight_common_types::{
+use crate::{
     app::AppId,
+    audio::AudioConfig,
+    encryption::{AesIv, AesKey},
     error::Error,
-    stream::{
-        audio::AudioConfig,
-        connection::{AesIv, AesKey},
-    },
+    http::helper::parse_doc,
 };
+use moonlight_common_internal::parsing::{parse_error, parse_i32, parse_number_as_bool, parse_u32};
 use roxmltree::Document;
 
 use crate::http::{
@@ -358,7 +357,7 @@ impl FromStr for LaunchResponse {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         const ERROR_CONTEXT: &str = "http xml: launch";
 
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let rtsp_session_url = match parse_xml_child_text(root, "sessionUrl0") {

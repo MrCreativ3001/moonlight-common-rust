@@ -86,12 +86,12 @@ impl<Buf> VideoFrame<Buf> {
         Some(owned)
     }
 
-    pub fn parse_slice<'a>(
+    pub fn parse_slice(
         metadata: VideoFrameMetadata,
         timings: VideoFrameTimings,
-        buffer: &'a [u8],
-    ) -> Option<VideoFrame<&'a [u8]>> {
-        Some(parse_frame(metadata, timings, buffer.as_ref()))
+        buffer: &[u8],
+    ) -> Option<VideoFrame<&[u8]>> {
+        Some(parse_frame(metadata, timings, buffer))
     }
 
     pub fn as_slice(&self) -> VideoFrame<&'_ [u8]>
@@ -119,11 +119,11 @@ impl<Buf> VideoFrame<Buf> {
     }
 }
 
-pub(super) fn parse_frame<'a>(
+pub(super) fn parse_frame(
     metadata: VideoFrameMetadata,
     timings: VideoFrameTimings,
-    frame_data: &'a [u8],
-) -> VideoFrame<&'a [u8]> {
+    frame_data: &[u8],
+) -> VideoFrame<&[u8]> {
     if metadata
         .format
         .contained_in(VideoFormats::MASK_H264 | VideoFormats::MASK_H265)

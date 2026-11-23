@@ -8,6 +8,7 @@ pub mod ping;
 // All moonlight protocols
 pub mod audio;
 pub mod control;
+pub mod http;
 pub mod rtsp;
 pub mod sdp;
 pub mod video;

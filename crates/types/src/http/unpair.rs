@@ -1,6 +1,6 @@
 use std::{fmt, str::FromStr};
 
-use moonlight_common_types::error::Error;
+use crate::error::Error;
 
 use crate::http::{Endpoint, QueryBuilderError, QueryMap, Request, TextResponse};
 

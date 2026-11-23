@@ -5,10 +5,10 @@ use std::{
 };
 
 use moonlight_common_internal::parsing::parse_uuid;
-use moonlight_common_types::error::Error;
-use pem::Pem;
 use thiserror::Error;
 use uuid::{Uuid, fmt::Hyphenated};
+
+use crate::error::Error;
 
 pub mod app_list;
 pub mod box_art;
@@ -19,10 +19,10 @@ pub mod resume;
 pub mod server_info;
 pub mod unpair;
 
-pub(crate) mod helper;
+mod helper;
 
 #[cfg(test)]
-mod test;
+mod tests;
 
 // TODO: what is the correct way to handle errors in this system when receiving messages from a client (server impl)? e.g. failed to start stream, not authenticated for app endpoint?
 // TODO: all response serializations use string formatting -> also use escape sequences when needed
@@ -193,64 +193,5 @@ impl Request for ClientInfo {
             unique_id: unique_id.into_owned(),
             uuid,
         })
-    }
-}
-
-// TODO: use those types instead of directly using Pem
-// TODO: make a from_pem_str fn, so you don't need to include the pem lib
-// TODO: maybe arc the data?
-// TODO: use the der data instead of the whole cert / pk
-
-/// This is used to identify and verify a server.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ServerIdentifier(Pem);
-
-impl ServerIdentifier {
-    pub fn from_pem(pem: Pem) -> Self {
-        // TODO: check for the correct header or tag
-        Self(pem)
-    }
-
-    pub fn to_pem(&self) -> Pem {
-        self.0.clone()
-    }
-}
-
-/// This is used to identify and verify a client.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ClientIdentifier(Pem);
-
-impl ClientIdentifier {
-    pub fn from_pem(pem: Pem) -> Self {
-        // TODO: check for the correct header or tag
-        Self(pem)
-    }
-
-    pub fn to_pem(&self) -> Pem {
-        self.0.clone()
-    }
-}
-
-/// The secret of the client.
-/// This MUST NOT be shared and MUST be kept secret.
-#[derive(Clone, PartialEq)]
-#[cfg_attr(feature = "__tracing_sensitive", derive(Debug))]
-pub struct ClientSecret(Pem);
-
-impl ClientSecret {
-    pub fn from_pem(pem: Pem) -> Self {
-        // TODO: check for the correct header or tag
-        Self(pem)
-    }
-
-    pub fn to_pem(&self) -> Pem {
-        self.0.clone()
-    }
-}
-
-#[cfg(not(feature = "__tracing_sensitive"))]
-impl Debug for ClientSecret {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "[ClientSecret]")
     }
 }

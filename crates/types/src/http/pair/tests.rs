@@ -7,7 +7,7 @@ use crate::http::{
         phase1::PairPhase1Response, phase2::PairPhase2Response, phase3::PairPhase3Response,
         phase4::PairPhase4Response,
     },
-    test::test_response,
+    tests::test_response,
 };
 
 macro_rules! init_test {

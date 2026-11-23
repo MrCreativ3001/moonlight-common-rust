@@ -1,4 +1,4 @@
-use moonlight_common_types::error::Error;
+use crate::error::Error;
 
 use crate::http::{QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request};
 

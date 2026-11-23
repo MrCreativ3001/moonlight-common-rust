@@ -1,7 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use moonlight_common_types::error::Error;
+use crate::{error::Error, http::helper::parse_doc};
 use roxmltree::Document;
 
 use crate::http::{
@@ -62,7 +62,7 @@ impl FromStr for CancelResponse {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let doc = Document::parse(s)?;
+        let doc = parse_doc(s)?;
         let root = parse_xml_root_node(&doc)?;
 
         let cancel = parse_xml_child_text(root, "cancel")?.trim();

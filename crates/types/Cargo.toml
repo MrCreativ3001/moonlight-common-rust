@@ -12,6 +12,9 @@ tracing.workspace = true
 
 serde = { workspace = true, optional = true }
 
+roxmltree = "0.21.2"
+form_urlencoded = "1.2.3"
+
 uuid.workspace = true
 bytes.workspace = true
 
