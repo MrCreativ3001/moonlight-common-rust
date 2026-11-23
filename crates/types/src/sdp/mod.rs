@@ -20,24 +20,24 @@ pub mod server;
 const ERROR_CONTEXT: &str = "sdp";
 
 #[derive(Debug, PartialEq)]
-pub struct SdpAttribute {
+pub struct Attribute {
     pub key: String,
     pub value: Option<String>,
 }
 
-pub fn sdp_attr(key: impl ToString, value: impl ToString) -> SdpAttribute {
-    SdpAttribute {
+pub fn sdp_attr(key: impl ToString, value: impl ToString) -> Attribute {
+    Attribute {
         key: key.to_string(),
         value: Some(value.to_string()),
     }
 }
 
 #[derive(Debug, PartialEq)]
-pub enum SdpNetworkType {
+pub enum NetworkType {
     In,
 }
 
-impl Display for SdpNetworkType {
+impl Display for NetworkType {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let str = match self {
             Self::In => "IN",
@@ -47,7 +47,7 @@ impl Display for SdpNetworkType {
     }
 }
 
-impl FromStr for SdpNetworkType {
+impl FromStr for NetworkType {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -63,12 +63,12 @@ impl FromStr for SdpNetworkType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SdpMediaType {
+pub enum MediaType {
     Video,
     Audio,
 }
 
-impl Display for SdpMediaType {
+impl Display for MediaType {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let s = match self {
             Self::Video => "video",
@@ -78,7 +78,7 @@ impl Display for SdpMediaType {
     }
 }
 
-impl FromStr for SdpMediaType {
+impl FromStr for MediaType {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -95,22 +95,22 @@ impl FromStr for SdpMediaType {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SdpMedia {
-    pub media_type: SdpMediaType,
+pub struct Media {
+    pub media_type: MediaType,
     pub port: u16,
 }
 
 /// `o=<username> <session_id> <session_version> <network_type> <ip.type> <ip.address>`
 #[derive(Debug, PartialEq)]
-pub struct SdpOrigin {
+pub struct Origin {
     pub username: String,
     pub session_id: usize,
     pub session_version: usize,
-    pub network_type: SdpNetworkType,
+    pub network_type: NetworkType,
     pub ip: IpAddr,
 }
 
-impl Display for SdpOrigin {
+impl Display for Origin {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -127,7 +127,7 @@ impl Display for SdpOrigin {
     }
 }
 
-impl FromStr for SdpOrigin {
+impl FromStr for Origin {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -209,22 +209,22 @@ impl FromStr for SdpOrigin {
 /// References:
 /// - [SessionDescription](https://docs.rs/sdp/0.10.0/sdp/description/session/struct.SessionDescription.html)
 #[derive(Debug, Default, PartialEq)]
-pub struct Sdp {
+pub struct SessionDescription {
     pub version: Option<usize>,
-    pub origin: Option<SdpOrigin>,
+    pub origin: Option<Origin>,
     pub session: Option<String>,
-    pub attributes: Vec<SdpAttribute>,
-    pub media: Vec<SdpMedia>,
+    pub attributes: Vec<Attribute>,
+    pub media: Vec<Media>,
     pub time: Option<(u32, u32)>,
 }
 
-impl FromStr for Sdp {
+impl FromStr for SessionDescription {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let lines = s.lines();
 
-        let mut sdp = Sdp::default();
+        let mut sdp = SessionDescription::default();
 
         for line in lines {
             if let Some(version) = line.strip_prefix("v=") {
@@ -232,7 +232,7 @@ impl FromStr for Sdp {
 
                 sdp.version = Some(version as usize);
             } else if let Some(origin) = line.strip_prefix("o=") {
-                let origin = SdpOrigin::from_str(origin)?;
+                let origin = Origin::from_str(origin)?;
 
                 sdp.origin = Some(origin);
             } else if let Some(session) = line.strip_prefix("s=") {
@@ -243,7 +243,7 @@ impl FromStr for Sdp {
                     None => (attribute, None),
                 };
 
-                sdp.attributes.push(SdpAttribute {
+                sdp.attributes.push(Attribute {
                     key: key.to_string(),
                     value: value.map(str::trim).map(str::to_string),
                 });
@@ -256,7 +256,7 @@ impl FromStr for Sdp {
                         got: s.to_string(),
                     });
                 };
-                let media_type = SdpMediaType::from_str(type_str)?;
+                let media_type = MediaType::from_str(type_str)?;
 
                 let Some(port_str) = split.next() else {
                     return Err(Error::InvalidValue {
@@ -267,7 +267,7 @@ impl FromStr for Sdp {
                 };
                 let port = parse_u16(ERROR_CONTEXT, None, port_str)?;
 
-                sdp.media.push(SdpMedia { media_type, port });
+                sdp.media.push(Media { media_type, port });
             } else if let Some(time) = line.strip_prefix("t=") {
                 let mut split = time.split(" ");
 
@@ -297,7 +297,7 @@ impl FromStr for Sdp {
                 // The `sprop-parameter-sets` is just send as a string without the `a=` prefix
                 // -> Add this as an attribute key
                 warn!(line = ?line, "incorrect sdp line, adding to sdp as attribute key");
-                sdp.attributes.push(SdpAttribute {
+                sdp.attributes.push(Attribute {
                     key: line.trim().to_string(),
                     value: None,
                 });
@@ -308,7 +308,7 @@ impl FromStr for Sdp {
     }
 }
 
-impl Display for Sdp {
+impl Display for SessionDescription {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         if let Some(version) = self.version {
             write!(f, "v={version}\r\n")?;

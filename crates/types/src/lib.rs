@@ -1,4 +1,6 @@
 pub mod app;
+pub mod connection;
+pub mod encryption;
 pub mod mac;
 
 // All moonlight protocols

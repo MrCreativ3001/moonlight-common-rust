@@ -1,19 +1,17 @@
 use moonlight_common_internal::parsing::parse_u32;
 
 use crate::{
+    audio::OpusMultistreamConfig,
+    connection::RawHostFeatures,
     error::Error,
-    stream::{
-        audio::OpusMultistreamConfig,
-        connection::RawHostFeatures,
-        sdp::{Sdp, client::SunshineEncryptionFlags},
-        video::VideoFormats,
-    },
+    sdp::{SessionDescription, client::SunshineEncryptionFlags},
+    video::VideoFormats,
 };
 
 const ERROR_CONTEXT: &str = "parse server sdp";
 
 #[derive(Debug, Default)]
-pub struct ServerSdp {
+pub struct ServerSessionDescription {
     /// Sample rate is always 48 KHz
     /// Stereo doesn't have any surround-params elements in the RTSP data
     ///
@@ -35,9 +33,9 @@ pub struct ServerSdp {
     pub sunshine_encryption_requested: Option<SunshineEncryptionFlags>,
 }
 
-impl ServerSdp {
-    pub fn parse(sdp: Sdp) -> Result<Self, Error> {
-        let mut parsed = ServerSdp {
+impl ServerSessionDescription {
+    pub fn parse(sdp: SessionDescription) -> Result<Self, Error> {
+        let mut parsed = ServerSessionDescription {
             // H264 is support on every server by default
             // See https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L1115
             video_formats: VideoFormats::MASK_H264,

@@ -8,9 +8,15 @@ use std::{net::IpAddr, time::Duration};
 use bitflags::bitflags;
 use tracing::info;
 
-use crate::server::ServerVersion;
+use crate::{
+    audio::AudioConfig,
+    connection::StreamingConfig,
+    sdp::{NetworkType, Origin, SessionDescription},
+    server::ServerVersion,
+    video::{ColorRange, ColorSpace, VideoFormat, VideoFormats},
+};
 
-use super::{SdpMedia, SdpMediaType, sdp_attr};
+use super::{Media, MediaType, sdp_attr};
 
 bitflags! {
     /// References:
@@ -65,7 +71,7 @@ bitflags! {
 }
 
 #[derive(Debug, Default, Clone)]
-pub struct ClientSdp {
+pub struct ClientSessionDescription {
     /// Required: Default is 14
     /// <https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/SdpGenerator.c#L546>
     pub rtsp_client_version: Option<usize>,
@@ -230,7 +236,7 @@ pub struct ClientSdp {
     pub sunshine_chroma_sampling_type: Option<ChromaSamplingType>,
 }
 
-impl ClientSdp {
+impl ClientSessionDescription {
     /// Creates a sdp like moonlight common c
     ///
     /// Some other values are changed which this function won't do:
@@ -468,18 +474,18 @@ impl ClientSdp {
     }
 
     #[allow(clippy::field_reassign_with_default)]
-    pub fn into_sdp(self) -> Sdp {
-        let mut sdp = Sdp::default();
+    pub fn into_sdp(self) -> SessionDescription {
+        let mut sdp = SessionDescription::default();
 
         sdp.version = Some(0);
         if let Some(rtsp_client_version) = self.rtsp_client_version
             && let Some(target_ip) = self.target_ip
         {
-            sdp.origin = Some(SdpOrigin {
+            sdp.origin = Some(Origin {
                 username: "android".into(),
                 session_id: 0,
                 session_version: rtsp_client_version,
-                network_type: SdpNetworkType::In,
+                network_type: NetworkType::In,
                 ip: target_ip,
             });
         }
@@ -806,8 +812,8 @@ impl ClientSdp {
         sdp.time = Some((0, 0));
 
         if let Some(video_port) = self.video_port {
-            sdp.media.push(SdpMedia {
-                media_type: SdpMediaType::Video,
+            sdp.media.push(Media {
+                media_type: MediaType::Video,
                 port: video_port,
             });
         }

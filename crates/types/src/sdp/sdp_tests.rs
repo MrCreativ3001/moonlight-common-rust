@@ -1,59 +1,58 @@
-
 use std::net::Ipv4Addr;
 
-use super::{Sdp, SdpAttribute, SdpMedia, SdpMediaType, SdpNetworkType, SdpOrigin, sdp_attr};
+use super::{Attribute, Media, MediaType, NetworkType, Origin, SessionDescription, sdp_attr};
 
-fn assert_sdp_eq(sdp: Sdp, text: &str, test_display: bool) {
+fn assert_sdp_eq(sdp: SessionDescription, text: &str, test_display: bool) {
     if test_display {
         let test_sdp = format!("{}", sdp);
         assert_eq!(test_sdp.as_str(), text, "Display fail: \n{test_sdp}");
     }
 
-    let test_sdp = text.parse::<Sdp>().unwrap();
+    let test_sdp = text.parse::<SessionDescription>().unwrap();
     assert_eq!(test_sdp, sdp, "Parse fail: \n{test_sdp:#?}");
 }
 
 #[test]
 fn test_server_sdp() {
     assert_sdp_eq(
-        Sdp {
+        SessionDescription {
             version: None,
             origin: None,
             session: None,
             attributes: vec![
-                SdpAttribute {
+                Attribute {
                     key: "x-ss-general.featureFlags".into(),
                     value: Some("3".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "x-ss-general.encryptionSupported".into(),
                     value: Some("5".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "x-ss-general.encryptionRequested".into(),
                     value: Some("1".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=21101".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=21101".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=642012453".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=660012345".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=85301245367".into()),
                 },
-                SdpAttribute {
+                Attribute {
                     key: "fmtp".into(),
                     value: Some("97 surround-params=88001234567".into()),
                 },
@@ -80,13 +79,13 @@ a=fmtp:97 surround-params=88001234567
 fn test_client_sdp() {
     // test client sdp
     assert_sdp_eq(
-        Sdp {
+        SessionDescription {
             version: Some(0),
-            origin: Some(SdpOrigin {
+            origin: Some(Origin {
                 username: "android".to_string(),
                 session_id: 0,
                 session_version: 14,
-                network_type: SdpNetworkType::In,
+                network_type: NetworkType::In,
                 ip: Ipv4Addr::new(192, 168, 178, 140).into(),
             }),
             session: Some("NVIDIA Streaming Client".to_string()),
@@ -129,8 +128,8 @@ fn test_client_sdp() {
                 sdp_attr("x-nv-aqos.packetDuration", "5"),
                 sdp_attr("x-nv-video[0].encoderCscMode", "5"),
             ],
-            media: vec![SdpMedia {
-                media_type: SdpMediaType::Video,
+            media: vec![Media {
+                media_type: MediaType::Video,
                 port: 47998,
             }],
             time: Some((0, 0)),
@@ -186,12 +185,12 @@ m=video 47998
 #[test]
 fn test_wolf_sdp() {
     assert_sdp_eq(
-        Sdp {
+        SessionDescription {
             version: None,
             origin: None,
             session: None,
             attributes: vec![
-                SdpAttribute {
+                Attribute {
                     key: "sprop-parameter-sets=AAAAAU".to_string(),
                     value: None,
                 },
