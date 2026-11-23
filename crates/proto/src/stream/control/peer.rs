@@ -333,7 +333,11 @@ impl ControlHost {
             &unencrypted_buffer[0..len]
         };
 
-        peer.send(channel_id.0, &Packet::new(buffer, kind.into()))?;
+        peer.send(channel_id.0, &Packet::new(buffer, kind.into()))
+            .map_err(|err| {
+                todo!();
+                Error::ENetRequired
+            });
 
         self.host.service();
 
