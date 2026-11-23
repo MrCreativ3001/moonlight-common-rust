@@ -1,9 +1,7 @@
+use moonlight_common_types::ping::packet::{SunshinePing, SunshinePingPacket};
 use sans_io_time::Instant;
 
-use crate::stream::ping::{
-    packet::{SunshinePing, SunshinePingPacket},
-    sender::{LEGACY_PING, PING_RETRY_TIMEOUT, PingSender, PingSenderConfig},
-};
+use crate::stream::ping::sender::{LEGACY_PING, PING_RETRY_TIMEOUT, PingSender, PingSenderConfig};
 
 #[test]
 fn ping_legacy() {

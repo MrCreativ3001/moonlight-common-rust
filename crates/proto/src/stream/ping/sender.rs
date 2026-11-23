@@ -1,11 +1,10 @@
 use std::{collections::VecDeque, time::Duration};
 
 use bytes::Bytes;
+use moonlight_common_types::ping::packet::{SunshinePing, SunshinePingPacket};
 use sans_io_time::Instant;
 
 use tracing::{Level, instrument, trace};
-
-use crate::stream::ping::packet::{SunshinePing, SunshinePingPacket};
 
 const PING_RETRY_TIMEOUT: Duration = Duration::from_millis(500);
 const LEGACY_PING: &[u8] = &[0x50, 0x49, 0x4E, 0x47];
