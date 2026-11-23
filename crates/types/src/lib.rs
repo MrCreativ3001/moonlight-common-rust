@@ -3,6 +3,8 @@ pub mod connection;
 pub mod encryption;
 pub mod mac;
 
+pub mod ping;
+
 // All moonlight protocols
 pub mod audio;
 pub mod control;

@@ -8,7 +8,7 @@ use std::{
 use moonlight_common_internal::Error as InternalError;
 use thiserror::Error;
 
-use crate::{server::ServerVersion, stream::control::PacketSendError};
+use crate::{control::PacketSendError, server::ServerVersion};
 
 #[derive(Debug, Error)]
 #[non_exhaustive]

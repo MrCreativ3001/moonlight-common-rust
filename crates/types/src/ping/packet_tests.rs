@@ -1,4 +1,4 @@
-use crate::stream::ping::packet::{SunshinePing, SunshinePingPacket};
+use crate::ping::packet::{SunshinePing, SunshinePingPacket};
 
 #[test]
 fn sunshine_ping_packet() {
