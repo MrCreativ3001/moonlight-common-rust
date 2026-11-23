@@ -1,7 +1,6 @@
 use std::{fmt, str::FromStr};
 
 use moonlight_common_internal::parsing::parse_u32;
-use roxmltree::Document;
 
 use crate::error::Error;
 use crate::http::helper::parse_doc;

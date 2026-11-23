@@ -6,7 +6,6 @@ use crate::{
     http::helper::parse_doc,
 };
 use moonlight_common_internal::parsing::parse_u32;
-use roxmltree::Document;
 
 use crate::http::{
     Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,

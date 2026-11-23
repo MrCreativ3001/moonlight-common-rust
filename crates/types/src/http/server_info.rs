@@ -10,7 +10,6 @@ use crate::{
 use moonlight_common_internal::parsing::{
     parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid,
 };
-use roxmltree::Document;
 use tracing::warn;
 use uuid::Uuid;
 

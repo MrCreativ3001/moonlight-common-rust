@@ -2,7 +2,6 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::{error::Error, http::helper::parse_doc};
-use roxmltree::Document;
 
 use crate::http::{
     Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,

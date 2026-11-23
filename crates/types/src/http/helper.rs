@@ -32,7 +32,7 @@ where
     Ok(content)
 }
 
-pub fn parse_doc(text: &str) -> Result<Document, Error> {
+pub fn parse_doc(text: &str) -> Result<Document<'_>, Error> {
     // TODO: maybe integrate this error better?
     Document::parse(text).map_err(Error::other)
 }

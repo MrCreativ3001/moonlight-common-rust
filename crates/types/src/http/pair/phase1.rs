@@ -3,7 +3,6 @@ use std::{fmt, str::FromStr};
 use crate::{error::Error, http::helper::parse_doc};
 use moonlight_common_internal::parsing::{parse_error, parse_hex, parse_pem};
 use pem::Pem;
-use roxmltree::Document;
 
 use crate::http::{
     QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
