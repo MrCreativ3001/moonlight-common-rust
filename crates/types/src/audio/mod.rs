@@ -3,6 +3,8 @@ use std::time::Duration;
 use moonlight_common_internal::bindings::AUDIO_CONFIGURATION_MAX_CHANNEL_COUNT;
 use thiserror::Error;
 
+pub mod packet;
+
 /// This structure provides the Opus multistream decoder parameters required to successfully
 /// decode the audio stream being sent from the computer. See opus_multistream_decoder_init docs
 /// for details about these fields.

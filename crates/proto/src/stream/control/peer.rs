@@ -35,39 +35,6 @@ use crate::stream::{
 #[path = "peer_tests.rs"]
 mod peer_tests;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PacketKind {
-    /// An unreliable, unsequenced packet.
-    ///
-    /// Packets may be lost or delivered out of order.
-    Unreliable,
-
-    /// An unreliable packet with enforced sequencing.
-    ///
-    /// Packets received out of order are discarded.
-    Sequenced,
-
-    /// An unreliable packet that is guaranteed to remain unreliable.
-    ///
-    /// Unlike [`PacketKind::Unreliable`], this packet will never be sent
-    /// reliably, even when it is too large to fit within the MTU.
-    AlwaysUnreliable,
-
-    /// An unreliable packet that is guaranteed to remain unreliable
-    /// and has enforced sequencing.
-    ///
-    /// Packets received out of order are discarded, and the packet will
-    /// never be sent reliably, even when it is too large to fit within
-    /// the MTU.
-    AlwaysSequenced,
-
-    /// A reliable packet with enforced sequencing.
-    ///
-    /// The packet is retransmitted if necessary and delivered reliably
-    /// and in order.
-    Reliable,
-}
-
 impl From<PacketKind> for rusty_enet::PacketKind {
     fn from(value: PacketKind) -> Self {
         match value {

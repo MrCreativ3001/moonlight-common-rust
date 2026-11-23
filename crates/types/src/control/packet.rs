@@ -1,21 +1,18 @@
 use std::{ops::Deref, time::Duration};
 
-use moonlight_common_types::{
-    server::ServerVersion,
-    stream::{
-        control::{
-            ActiveGamepads, BatteryState, CompactKeyStates, ControlPacketNotSupported,
-            ControllerButtons, ControllerCapabilities, ControllerType, KeyAction, KeyCode,
-            KeyFlags, KeyModifiers, MotionType, MouseButton, MouseButtonAction, PenButtons,
-            ToolType, TouchEventType,
-        },
-        video::{Primary, SunshineHdrMetadata},
-    },
-};
 use num::FromPrimitive;
 use tracing::{Level, instrument, trace, warn};
 
-use crate::stream::control::peer::PacketKind;
+use crate::{
+    control::{
+        ActiveGamepads, BatteryState, CompactKeyStates, ControlPacketNotSupported,
+        ControllerButtons, ControllerCapabilities, ControllerType, KeyAction, KeyCode, KeyFlags,
+        KeyModifiers, MotionType, MouseButton, MouseButtonAction, PenButtons, ToolType,
+        TouchEventType,
+    },
+    server::ServerVersion,
+    video::{Primary, SunshineHdrMetadata},
+};
 
 // TODO: foundation sunshine has dynamic stream param change (e.g. resolution, fps, bitrate), this is very interesting especially for ml-web: https://github.com/AlkaidLab/foundation-sunshine/blob/cd5c146256128dac13a7cd0f30ec81d78290b84c/src/stream.cpp#L1296-L1428
 
@@ -147,6 +144,39 @@ impl EnetChannel {
             None
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PacketKind {
+    /// An unreliable, unsequenced packet.
+    ///
+    /// Packets may be lost or delivered out of order.
+    Unreliable,
+
+    /// An unreliable packet with enforced sequencing.
+    ///
+    /// Packets received out of order are discarded.
+    Sequenced,
+
+    /// An unreliable packet that is guaranteed to remain unreliable.
+    ///
+    /// Unlike [`PacketKind::Unreliable`], this packet will never be sent
+    /// reliably, even when it is too large to fit within the MTU.
+    AlwaysUnreliable,
+
+    /// An unreliable packet that is guaranteed to remain unreliable
+    /// and has enforced sequencing.
+    ///
+    /// Packets received out of order are discarded, and the packet will
+    /// never be sent reliably, even when it is too large to fit within
+    /// the MTU.
+    AlwaysSequenced,
+
+    /// A reliable packet with enforced sequencing.
+    ///
+    /// The packet is retransmitted if necessary and delivered reliably
+    /// and in order.
+    Reliable,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

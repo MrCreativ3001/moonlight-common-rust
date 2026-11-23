@@ -1,19 +1,16 @@
-use moonlight_common_types::{
-    server::ServerVersion,
-    stream::{
-        control::{
-            ActiveGamepads, BatteryState, CompactKeyStates, ControllerButtons,
-            ControllerCapabilities, ControllerType, KeyAction, KeyCode, KeyFlags, KeyModifiers,
-            MotionType, MouseButton, MouseButtonAction, PenButtons, ToolType, TouchEventType,
+use crate::{
+    control::{
+        ActiveGamepads, BatteryState, CompactKeyStates, ControllerButtons, ControllerCapabilities,
+        ControllerType, KeyAction, KeyCode, KeyFlags, KeyModifiers, MotionType, MouseButton,
+        MouseButtonAction, PenButtons, ToolType, TouchEventType,
+        packet::{
+            ControlPacket, ControlPacketConfig, ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH,
+            ENCRYPTED_CONTROL_PACKET_TYPE, EncryptedControlHeader, MC_HEADER_B, MC_MID_B,
+            MC_TAIL_A, MC_TAIL_B, PacketDirection, RawControlPacketType, TerminationReason,
         },
-        video::{Primary, SunshineHdrMetadata},
     },
-};
-
-use crate::stream::control::packet::{
-    ControlPacket, ControlPacketConfig, ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH,
-    ENCRYPTED_CONTROL_PACKET_TYPE, EncryptedControlHeader, MC_HEADER_B, MC_MID_B, MC_TAIL_A,
-    MC_TAIL_B, PacketDirection, RawControlPacketType, TerminationReason,
+    server::ServerVersion,
+    video::{Primary, SunshineHdrMetadata},
 };
 
 macro_rules! init_test {

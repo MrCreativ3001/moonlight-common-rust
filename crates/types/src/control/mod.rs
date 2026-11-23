@@ -26,6 +26,8 @@ use moonlight_common_internal::bindings::{
     TOUCHPAD_FLAG, UP_FLAG, X_FLAG, Y_FLAG,
 };
 
+pub mod packet;
+
 // --------------- Error ---------------
 
 #[derive(Debug, thiserror::Error)]

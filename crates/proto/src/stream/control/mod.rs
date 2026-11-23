@@ -1,5 +1,3 @@
-pub mod packet;
-
 mod encryption;
 
 pub mod input_batcher;

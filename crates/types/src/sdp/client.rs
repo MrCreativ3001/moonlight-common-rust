@@ -8,15 +8,7 @@ use std::{net::IpAddr, time::Duration};
 use bitflags::bitflags;
 use tracing::info;
 
-use crate::{
-    server::ServerVersion,
-    stream::{
-        audio::AudioConfig,
-        connection::StreamingConfig,
-        sdp::{Sdp, SdpNetworkType, SdpOrigin},
-        video::{ColorRange, ColorSpace, VideoFormat, VideoFormats},
-    },
-};
+use crate::server::ServerVersion;
 
 use super::{SdpMedia, SdpMediaType, sdp_attr};
 
