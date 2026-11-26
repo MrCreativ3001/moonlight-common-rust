@@ -186,17 +186,33 @@ where
     }
 }
 
+/// A DER-encoded X.509 certificate signature (`signatureValue`).
+///
+/// Wraps the raw cryptographic signature bytes extracted from the certificate's
+pub struct Signature<Buf = Bytes> {
+    pub bitstring: Buf,
+}
+
+impl<Buf, T> AsRef<T> for Signature<Buf>
+where
+    Buf: AsRef<T>,
+{
+    fn as_ref(&self) -> &T {
+        self.bitstring.as_ref()
+    }
+}
+
 pub trait SignatureProvider: CryptoSafe {
-    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Vec<u8>, Error>;
+    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error>;
+
+    fn signature(&self, certificate: Certificate) -> Result<Signature, Error>;
 
     fn verify_signature(
         &self,
-        public_key: &[u8],
-        signature: &[u8],
+        certificate: Certificate<&[u8]>,
+        signature: Signature<&[u8]>,
         data: &[u8],
     ) -> Result<bool, Error>;
-
-    fn certificate_signature(&self, certificate: Certificate<&[u8]>) -> Result<Vec<u8>, Error>;
 }
 
 pub trait TlsProvider: CryptoSafe {

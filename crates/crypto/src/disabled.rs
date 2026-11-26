@@ -1,9 +1,10 @@
+use bytes::Bytes;
 use moonlight_common_types::error::Error;
 use thiserror::Error;
 
 use crate::{
     Aes128CbcProvider, Aes128GcmProvider, Certificate, CryptoProvider, PrivateKey, RandomProvider,
-    Sha1Provider, Sha256Provider, SignatureProvider, TlsConnection, TlsProvider,
+    Sha1Provider, Sha256Provider, Signature, SignatureProvider, TlsConnection, TlsProvider,
 };
 
 #[derive(Debug, Error)]
@@ -87,18 +88,18 @@ impl Sha256Provider for DisabledProvider {
 }
 
 impl SignatureProvider for DisabledProvider {
-    fn certificate_signature(&self, _certificate: Certificate<&[u8]>) -> Result<Vec<u8>, Error> {
+    fn signature(&self, _certificate: Certificate) -> Result<Signature, Error> {
         err()
     }
 
-    fn sign_data(&self, _private_key: PrivateKey<&[u8]>, _data: &[u8]) -> Result<Vec<u8>, Error> {
+    fn sign_data(&self, _private_key: PrivateKey<&[u8]>, _data: &[u8]) -> Result<Bytes, Error> {
         err()
     }
 
     fn verify_signature(
         &self,
-        _public_key: &[u8],
-        _signature: &[u8],
+        _certificate: Certificate<&[u8]>,
+        _signature: Signature<&[u8]>,
         _data: &[u8],
     ) -> Result<bool, Error> {
         err()

@@ -5,10 +5,17 @@ use std::{
     sync::Arc,
 };
 
+use bytes::Bytes;
+use der::{Decode, Encode};
 use moonlight_common_crypto::{
-    Certificate, CryptoSafe, PrivateKey, SignatureProvider, TlsConnection, TlsProvider,
+    Certificate, CryptoSafe, PrivateKey, Signature, SignatureProvider, TlsConnection, TlsProvider,
 };
 use moonlight_common_types::error::Error;
+use pkcs8::DecodePrivateKey;
+use rsa::{
+    RsaPrivateKey, RsaPublicKey,
+    pkcs1v15::{SigningKey, VerifyingKey},
+};
 use rustls::{
     ALL_VERSIONS, ClientConnection, DigitallySignedStruct, RootCertStore,
     client::{
@@ -17,6 +24,9 @@ use rustls::{
     },
     pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime},
 };
+use sha2::Sha256;
+use signature::{Signer, Verifier};
+use spki::DecodePublicKey;
 
 pub trait RustlsConnector: CryptoSafe {
     fn rustls_provider() -> Result<Arc<rustls::crypto::CryptoProvider>, Error>;
@@ -189,20 +199,44 @@ impl<T> SignatureProvider for SignatureImpl<T>
 where
     T: RustlsConnector,
 {
-    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Vec<u8>, Error> {
-        todo!()
+    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
+        let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der).unwrap();
+
+        let signing_key = SigningKey::<Sha256>::new(private_key);
+
+        let signature = signing_key.sign(data);
+        let signature = Box::<[u8]>::from(signature);
+
+        Ok(signature.into())
+    }
+
+    fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
+        let certificate = x509_cert::Certificate::from_der(&certificate.der).unwrap();
+
+        Ok(Signature {
+            bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
+        })
     }
 
     fn verify_signature(
         &self,
-        public_key: &[u8],
-        signature: &[u8],
+        certificate: Certificate<&[u8]>,
+        signature: Signature<&[u8]>,
         data: &[u8],
     ) -> Result<bool, Error> {
-        todo!()
-    }
+        let certificate = x509_cert::Certificate::from_der(certificate.der).unwrap();
 
-    fn certificate_signature(&self, certificate: Certificate<&[u8]>) -> Result<Vec<u8>, Error> {
-        todo!()
+        let spki = certificate.tbs_certificate.subject_public_key_info;
+
+        let public_key = RsaPublicKey::from_public_key_der(&spki.to_der().unwrap()).unwrap();
+
+        let verifying_key = VerifyingKey::<Sha256>::new(public_key);
+
+        Ok(verifying_key
+            .verify(
+                data,
+                &rsa::pkcs1v15::Signature::try_from(signature.bitstring).unwrap(),
+            )
+            .is_ok())
     }
 }
