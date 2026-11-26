@@ -1,3 +1,4 @@
+use moonlight_common_crypto::{Certificate, CryptoProvider, PrivateKey, SharedCryptoProvider};
 use moonlight_common_types::{error::Error, server::ServerVersion};
 use tracing::{Level, Span, debug, debug_span, instrument};
 
@@ -7,10 +8,7 @@ use moonlight_common_types::http::pair::{
     phase5::PairPhase5Request,
 };
 
-use crate::{
-    crypto::{Certificate, CryptoProvider, PrivateKey, SharedCryptoProvider, SignatureProvider},
-    pair::{HashAlgorithm, hash_algorithm_for_server},
-};
+use crate::pair::{HashAlgorithm, hash_algorithm_for_server};
 
 #[cfg(test)]
 #[path = "client_tests.rs"]
@@ -110,7 +108,7 @@ impl ClientPairing {
         server_version: ServerVersion,
         device_name: String,
         pin: PairPin,
-        crypto_provider: &'static CryptoProvider,
+        crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         let mut salt = [0; _];
         crypto_provider.random_bytes(&mut salt)?;
