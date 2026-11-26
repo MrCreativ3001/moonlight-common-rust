@@ -5,8 +5,9 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
-moonlight-common-types.workspace = true
 moonlight-common-internal.workspace = true
+moonlight-common-types.workspace = true
+moonlight-common-crypto.workspace = true
 
 thiserror.workspace = true
 tracing.workspace = true
@@ -31,6 +32,9 @@ form_urlencoded = "1.2.2"
 sans-io-time = "0.2.0"
 fec-rs = { version = "0.1.0", features = ["parallel"] }
 rusty_enet = "0.4.0"
+
+[dev-dependencies]
+moonlight-common-rustcrypto.workspace = true
 
 [lints]
 workspace = true

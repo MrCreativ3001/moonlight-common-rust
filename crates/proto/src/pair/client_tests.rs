@@ -1,68 +1,43 @@
 use std::str::FromStr;
 
-use moonlight_common_types::{error::Error, server::ServerVersion};
+use moonlight_common_types::{http::pair::SALT_LENGTH, server::ServerVersion};
 use pem::Pem;
 
-use crate::http::{
-    ClientIdentifier, ClientSecret, ServerIdentifier,
-    pair::{
-        HashAlgorithm, PairPin, PairRequest, PairResponse, PairingCryptoBackend,
-        client::{ClientPairing, ClientPairingOutput},
-        phase1::{PairPhase1Request, PairPhase1Response},
-        phase2::{PairPhase2Request, PairPhase2Response},
-        phase3::{PairPhase3Request, PairPhase3Response},
-        phase4::{PairPhase4Request, PairPhase4Response},
-        phase5::PairPhase5Request,
-        tests::{
-            PAIR_CLIENT_CERTIFICATE_PEM, PAIR_CLIENT_PRIVATE_KEY_PEM, PAIR_SERVER_CERTIFICATE_PEM,
-        },
-    },
+use moonlight_common_types::http::pair::{
+    PairPin, PairRequest, PairResponse,
+    phase1::{PairPhase1Request, PairPhase1Response},
+    phase2::{PairPhase2Request, PairPhase2Response},
+    phase3::{PairPhase3Request, PairPhase3Response},
+    phase4::{PairPhase4Request, PairPhase4Response},
+    phase5::PairPhase5Request,
 };
 
-struct TestBackend;
+use crate::{
+    crypto::{Certificate, CryptoProvider, PrivateKey, disabled::CRYPTO_PROVIDER_DISABLED},
+    pair::client::{CLIENT_PAIR_SECRET_LENGTH, ClientPairing, ClientPairingOutput},
+};
 
-impl PairingCryptoBackend for TestBackend {
-    fn generate_client_identity(&self) -> Result<(ClientIdentifier, ClientSecret), Error> {
-        unimplemented!()
-    }
+const PIN: PairPin = PairPin::from_array([6, 0, 0, 2]).unwrap();
+const CLIENT_SECRET: [u8; CLIENT_PAIR_SECRET_LENGTH] = [
+    87, 250, 40, 120, 155, 247, 206, 105, 245, 223, 62, 84, 243, 5, 108, 219,
+];
+const SALT: [u8; SALT_LENGTH] = [
+    130, 128, 118, 7, 221, 223, 88, 215, 115, 12, 225, 224, 23, 37, 189, 189,
+];
+const PAIR_CLIENT_CERTIFICATE_PEM: &str = "-----BEGIN CERTIFICATE-----\r\nMIIDNzCCAh+gAwIBAgIBADANBgkqhkiG9w0BAQsFADBfMQswCQYDVQQGEwJVUzEL\r\nMAkGA1UECAwCQ0ExFjAUBgNVBAcMDVNhbiBGcmFuY2lzY28xFTATBgNVBAoMDEV4\r\nYW1wbGUgQ29ycDEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYwMjI3MTQzODQw\r\nWhcNMjcwMjI3MTQzODQwWjBfMQswCQYDVQQGEwJVUzELMAkGA1UECAwCQ0ExFjAU\r\nBgNVBAcMDVNhbiBGcmFuY2lzY28xFTATBgNVBAoMDEV4YW1wbGUgQ29ycDEUMBIG\r\nA1UEAwwLZXhhbXBsZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB\r\nAQDHKiKiJJh5Uqgrmf9b/yZQLGaqePi+97fhrxrT1TulVfqePVtA5r0IEgyzm9ci\r\ncqJmckaIpN7PBG1VqggBXCbaluqcHWjmbAZm6GARVAtjG05BvInsaPqyWrcVsyCa\r\nKdujC11MBDYmz968LAtR1cQCFYStdkIQ0cf5DAVIWuE+gGtfXXK56beYpSaEqC7l\r\nTRqcAIREy4XsJt/GZJKe9Wk2w0NwoSy64Q+TfKUOxLcWh924kNm2noFt3jCG2j8w\r\nYEX+xhaQNfP9WceewIoqKeImyvaxMUdhmRJnoiTiZ6J0wuFEyS9oSkobdRoYwyLO\r\nK8oom0KcAz6amiCgBdSqN+I7AgMBAAEwDQYJKoZIhvcNAQELBQADggEBACDLm2q1\r\nV0H2oSzHadrkdmkCvu1T3/J/ZXEIhgEAgYXn3DAslAPOjO8D58DXSVmjhOIk3ipv\r\nL2l5fz2S0lhHlGLX+xjTbYnAUpRmAWEQh0jwxCBTkEWPDlpRqJUovav0gtsjGb+Q\r\nPMZCqnRch7irsSGw2vMjKe/pCQJUanq3VdHs7LVxZvgIS0tF26EXRh+jvHaw0zgw\r\nANHLUhFQZIbY0hj0is+wY0zF6wJuPR9brvMTL84hcDBoSCGr5kdRYYPr8pUC5gSm\r\nFTqE8WY4K+eTazTjZqeuK50a+4Bml5nEFrY9imGoaTie8K5WQu++x3/rjXj3iBTl\r\nQeXlVZCXzQcn9W8=\r\n-----END CERTIFICATE-----";
+const PAIR_CLIENT_PRIVATE_KEY_PEM: &str = "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDHKiKiJJh5Uqgr\r\nmf9b/yZQLGaqePi+97fhrxrT1TulVfqePVtA5r0IEgyzm9cicqJmckaIpN7PBG1V\r\nqggBXCbaluqcHWjmbAZm6GARVAtjG05BvInsaPqyWrcVsyCaKdujC11MBDYmz968\r\nLAtR1cQCFYStdkIQ0cf5DAVIWuE+gGtfXXK56beYpSaEqC7lTRqcAIREy4XsJt/G\r\nZJKe9Wk2w0NwoSy64Q+TfKUOxLcWh924kNm2noFt3jCG2j8wYEX+xhaQNfP9Wcee\r\nwIoqKeImyvaxMUdhmRJnoiTiZ6J0wuFEyS9oSkobdRoYwyLOK8oom0KcAz6amiCg\r\nBdSqN+I7AgMBAAECggEALdJN4YwV4GPZ+R4XGC1dvThZ7oKiiB0qGyxUOcRnUqSz\r\nYlCvfAEaII82iOQj3PMO1g8YlzuHX42fMgRKjzWKYuQx2fUSO2FDH836vEHf1M9l\r\nc85S1SdZ9krUsJNjvtQ+igaFUoXth4RvtE9V02AhFnGo8tewX3pETdIsLPdrtxsg\r\nFGDJfIX4QhFyh+kLBydi/KgNNroSA97N6dE8SGRcLID/nPOccpCxF3iUNYSfPPei\r\n08eivf/mc2P5ZPqN0nlcLnLP8oMSDzWYAFj/NDJlT95axWnBw33UCM8FTyLPnwgd\r\nfSW+MZr4jb/eZLYC/LM+NFRGNPGNExFk+TDzDKqbQQKBgQD7yEvhz4oXfpXxBBC/\r\ngSta/w/C7bd6IRa2BabYHa/tvtowm3tWj0/W5PSC5UYvGT+zhmu10GUTrThOS133\r\ndfrcQGOgz12u1nWlsX89nH8xX8lA7B1c99GCVyLqKthI7drq3oUBdfQ8yB6dcv1Z\r\n5Y26JyvJLtOEcgqjlWSLiSQgKwKBgQDKgDN1DHmw4DO8fcfGC6IrqagXCKZ9LQO0\r\nY0XKpAg/p+fH/iWTPQkg6MXwr3k4mv8GhGoY+K+XMRsFbemBZzdJ5T+Ls2ojfvsZ\r\nxzTg4+PHukdPfvtpsiX4eH0WjOiB3sppSadg2972h0AkFBdao5RV5VhXNhzYz5X5\r\nNiFDvJIuMQKBgG+DXKhcZQrW0831QP2wVeVthiuNYW/D6+0eP7EEJQElQDm7Aztp\r\nKbFBolG+/gCqLB508IuMCthWJdP3aVzKchrOodF9Rj7DWUPTg0lkYKkbhWUtriuY\r\nzr/tm9cetsBGKGlRuJLXDR9Geti9Lxx7oPPLmYb3KFNGtxOQfQGX8doVAoGAbegb\r\nBaJZwghNzDYwYWsa/7u7QZUuV65A3n0q+gsBdxs4j7F+z2VHORddp351uqVVWUIx\r\nG5COLO84DUBUhilxNqg4Tyh3qQBYZOtb5duKW3LdFWaEKh/IwA0VR1H/N82l6nNR\r\nZx6u6vsJcwt8iXNTJTOvONZj3cD9Ux9v+oW0iWECgYEA6UVrtAWWiLgmSzlfxvem\r\n/FVvxsUoOZlOpU2v4xlDlS4CNSrEeGaj6pc8x3K2SGN1FIpijxvW43DQ0NZ0v1EP\r\nkcWAWvGShY8XoqQtwXXuC06NmiIch2eRNPzcuRxukZ+TcNBDBCGWi+MqoEibgE7w\r\nrzVwhIa3IIOwcDMrRJPf84k=\r\n-----END PRIVATE KEY-----";
+const PAIR_SERVER_CERTIFICATE_PEM: &str = "-----BEGIN CERTIFICATE-----\r\nMIIC0jCCAbqgAwIBAgIUJDYVvTeq/YkjiwL2a0wWadWflJAwDQYJKoZIhvcNAQEL\r\nBQAwIzEhMB8GA1UEAwwYU3Vuc2hpbmUgR2FtZXN0cmVhbSBIb3N0MB4XDTI2MDEy\r\nMzEzMjcxNloXDTQ2MDExODEzMjcxNlowIzEhMB8GA1UEAwwYU3Vuc2hpbmUgR2Ft\r\nZXN0cmVhbSBIb3N0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyvp2\r\nQ4jVu7+VRmMxpjJAUTxE8ERQuDNAnDsgWAtToQ9eMi5aFXXa9VGTYGTkn+qA4xli\r\nsAw2vR12HZlcViDQbzfcsNHOfVmeYTQlv56lCoPL4LzD5nLdgaHnRHAmqCdsCurc\r\n7I39lt1+XfkwUg6hG4sAShJB6suRI63zRjIP4XZeXjTXKBtFHVmgzvt+48omVWEQ\r\n0U+3lMq+/npkr7wi19kQWZtJlaAkN5MARiCP/i/jHJpa51y/6k0nBHO4s6QiuQQ3\r\nWQH/N77wzjcXyJ3OK0SODkC8KMF/fqitv8aX/SWAd8MssOX0DGvoYJ7Gk7qS5czH\r\nngU2EkwkK+UlU8Y5iQIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQARibjOqHe5I8Ip\r\nOz/IZk4pcicZok/OxeEF2C1V2Hl7v/IGjbj1VBu45YGHsV/045ODvqgldkhRtZly\r\nRDSDfKXkVHDlZTElxKZO7yN1BAwCbpUBeM2L6R4jhmnH2Qy1KWlXsn+BCoc6fE1R\r\nkYgBmnRZ8g463ENbtyhyLOfxd4c3hxe93gSut88meCu6NPr7KRuhC6L9d/qBf7Pe\r\nNHL+ZaKgTuYvzJqFkxX1rq3S8IM6iPwb4YjdNKlhfLw7GOpl0bd0kRNE+KUfOUB3\r\no8ltKUg7YB8HulnwLdGVFREG3kW9Xmh55KTo3ujTLBn1QDVMWIXQMsr11lg+pzlq\r\nONpk0oSe\r\n-----END CERTIFICATE-----";
+const PAIR_SERVER_PRIVATE_KEY_PEM: &str = "-----BEGIN PRIVATE KEY-----\r\nMIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQDK+nZDiNW7v5VG\r\nYzGmMkBRPETwRFC4M0CcOyBYC1OhD14yLloVddr1UZNgZOSf6oDjGWKwDDa9HXYd\r\nmVxWINBvN9yw0c59WZ5hNCW/nqUKg8vgvMPmct2BoedEcCaoJ2wK6tzsjf2W3X5d\r\n+TBSDqEbiwBKEkHqy5EjrfNGMg/hdl5eNNcoG0UdWaDO+37jyiZVYRDRT7eUyr7+\r\nemSvvCLX2RBZm0mVoCQ3kwBGII/+L+McmlrnXL/qTScEc7izpCK5BDdZAf83vvDO\r\nNxfInc4rRI4OQLwowX9+qK2/xpf9JYB3wyyw5fQMa+hgnsaTupLlzMeeBTYSTCQr\r\n5SVTxjmJAgMBAAECggEADoV67MO3O8x96NhbotbdQlqQGYrfpf/3rz2tJ5Ne3yrO\r\n68Lka7zf5nVYuHibYSP5JtYn+O2UxHSdQMqaICjOlKhf0/AcqFvfIHfnO/Vk/BK4\r\nBSroDn55AadUOPGXmGfim0jYd52EbxTHT8COQA6fIM3x3jq+Z8Z6yp1NJmBaQcBS\r\nKSTzOs8NbBecbwwOdJanRAETRKapscNtRsLnNputflutEpDbwgs5opwDtZ3amFgf\r\nY6Kbu40leupexInE3Te7fdxyHu1vdFwfaFx64uEX0dqKjKztigA2WyGXbLNYqhiG\r\nEu416NMZ6PTYYWbOweRksl5+Axi16geh0ggPqvCcAQKBgQDp39dqw37IBoXm9R+f\r\ntpITpceQcPZTGqYoHvVUyQQlKEl9nAcz+cOaIqMKkOvX5BLyNPrQNmnPWkvJg18F\r\noa3OhjSxb2DGiYTb0b7ee2fKOfD/hIGvFfH4fFa1wVEmc5i7vibdwkj03VnQFYjj\r\nu4ofXD8L2dc40n9N+dm2uxUtiQKBgQDeLlscGlbt0S0CdC/cRmCBbxPhPQwNiX/b\r\nuHbHWb8zD/f/+333n/+VPHBzau65R1uhPFznDysUpl9O/8yVsirsvxUAvGWxcK5v\r\nIc8EkoGzcANqb3wc9Y76LSLvNTb+utY3i4TvPIb3afFusQcKMYqHryK1uKkVuyq1\r\noZQzmBGsAQKBgQC9UD6V463qyKz3aZCxvh283cMPPwGF/9pkO7snaJh8Y4IptXV3\r\nM0SMrmEAGpNubOaRPSWSCZnZCSSz+C2g52FD/gsFXj0eOQ9cyQoSGh7H6eMVUvOP\r\nANqf5DZkZhoEYCpQPvpDJBPecpdTAzuN7K8/93Hpa+r1yh7WxdrgOcxI0QKBgQCp\r\nznQDvn3BtKTZw0Lw7zjCs8pV0vprPjNiElF1eroOpJ2+Hs/feYE05cRr8cYSBN+b\r\nEy9NyOH8HkupbQdHQaxc1I2QymxOePhYJ1a4/9/w7CMwLZSF7Ycg3W5dtCYb+V/P\r\ng+pNjcz5OxcyqknfGI3vtYKpsEBKQ4oY1y0VYZvgAQKBgQCsqJj5N5m5UVpPPPij\r\nbvctwd1mFwi0Sx915f5jcXOOxYzd86HS3REL5+d9NE91iYbW5q2uCIRlEfD976sk\r\nJTKJBNmuwucLzH8DV3uvSoWpYfLRgFT5oL02eXAWGlX+RVY0DUS8KC5OdhIwQ6RQ\r\nix4KlpI7LLHYcIXHsDoLTTgIvg==\r\n-----END PRIVATE KEY-----";
 
-    fn hash(&self, algorithm: HashAlgorithm, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
-        todo!()
-    }
-
-    fn random_bytes(&self, data: &mut [u8]) -> Result<(), Error> {
-        unimplemented!()
-    }
-
-    fn encrypt_aes(&self, key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error> {
-        todo!()
-    }
-
-    fn decrypt_aes(&self, key: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
-        todo!()
-    }
-
-    fn client_signature(&self, client_certificate: &ClientIdentifier) -> Result<Vec<u8>, Error> {
-        todo!()
-    }
-
-    fn server_signature(&self, server_certificate: &ServerIdentifier) -> Result<Vec<u8>, Error> {
-        todo!()
-    }
-
-    fn verify_signature(
-        &self,
-        server_secret: &[u8],
-        server_signature: &[u8],
-        server_certificate: &ServerIdentifier,
-    ) -> Result<bool, Error> {
-        todo!()
-    }
-
-    fn sign_data(&self, private_key: &ClientSecret, data: &[u8]) -> Result<Vec<u8>, Error> {
-        todo!()
-    }
-}
+const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
+    aes_128_gcm_provider: CRYPTO_PROVIDER_DISABLED.aes_128_gcm_provider,
+    aes_128_cbc_provider: CRYPTO_PROVIDER_DISABLED.aes_128_cbc_provider,
+    sha1_provider: CRYPTO_PROVIDER_DISABLED.sha1_provider,
+    sha256_provider: CRYPTO_PROVIDER_DISABLED.sha256_provider,
+    signature_provider: CRYPTO_PROVIDER_DISABLED.signature_provider,
+    tls_provider: CRYPTO_PROVIDER_DISABLED.tls_provider,
+    random_provider: CRYPTO_PROVIDER_DISABLED.random_provider,
+};
 
 #[test]
 fn pair_success() {
@@ -80,15 +55,15 @@ fn pair_success() {
     ];
 
     let mut pairing = ClientPairing::new_inner(
-        ClientIdentifier::from_pem(Pem::from_str(PAIR_CLIENT_CERTIFICATE_PEM).unwrap()),
-        ClientSecret::from_pem(Pem::from_str(PAIR_CLIENT_PRIVATE_KEY_PEM).unwrap()),
+        Certificate::from_pem(Pem::from_str(PAIR_CLIENT_CERTIFICATE_PEM).unwrap()),
+        PrivateKey::from_pem(Pem::from_str(PAIR_CLIENT_PRIVATE_KEY_PEM).unwrap()),
         ServerVersion::new(7, 1, 143, -1),
         device_name.clone(),
         pin,
         salt,
         challenge,
         client_pair_secret,
-        TestBackend,
+        &CRYPTO_PROVIDER,
     )
     .unwrap();
 
@@ -160,7 +135,7 @@ fn pair_success() {
     // Before phase 5 we need to set the server certificate
     assert_eq!(
         pairing.poll_output().unwrap(),
-        ClientPairingOutput::SetServerIdentifier(ServerIdentifier::from_pem(
+        ClientPairingOutput::SetServerIdentifier(Certificate::from_pem(
             Pem::from_str(PAIR_SERVER_CERTIFICATE_PEM).unwrap()
         ))
     );

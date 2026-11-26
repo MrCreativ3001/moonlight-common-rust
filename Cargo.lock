@@ -984,15 +984,10 @@ dependencies = [
 name = "moonlight-common"
 version = "0.1.0"
 dependencies = [
- "aes",
- "aes-gcm",
  "bitflags",
  "bytes",
- "cbc",
  "clap",
- "der",
  "form_urlencoded",
- "getrandom 0.2.17",
  "gstreamer",
  "gstreamer-app",
  "hex",
@@ -1007,25 +1002,26 @@ dependencies = [
  "openssl-sys",
  "pem",
  "pin-project-lite",
- "pkcs8",
- "rand",
- "rsa",
- "rustls",
  "sdp-types",
  "serde",
- "sha1",
- "sha2",
- "signature",
  "smallvec",
  "socket2",
- "spki",
  "thiserror",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "uuid",
  "venator",
- "x509-cert",
+]
+
+[[package]]
+name = "moonlight-common-crypto"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "moonlight-common-types",
+ "pem",
+ "thiserror",
 ]
 
 [[package]]
@@ -1049,7 +1045,9 @@ dependencies = [
  "fec-rs",
  "form_urlencoded",
  "hex",
+ "moonlight-common-crypto",
  "moonlight-common-internal",
+ "moonlight-common-rustcrypto",
  "moonlight-common-types",
  "num",
  "num-derive",
@@ -1062,6 +1060,29 @@ dependencies = [
  "thiserror",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "moonlight-common-rustcrypto"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "aes-gcm",
+ "cbc",
+ "der",
+ "getrandom 0.2.17",
+ "moonlight-common-crypto",
+ "moonlight-common-types",
+ "pkcs8",
+ "rand",
+ "rsa",
+ "rustls",
+ "sha1",
+ "sha2",
+ "signature",
+ "spki",
+ "thiserror",
+ "x509-cert",
 ]
 
 [[package]]
@@ -1592,6 +1613,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",

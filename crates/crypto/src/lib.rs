@@ -1,11 +1,13 @@
 use std::fmt::Debug;
 
+use bytes::Bytes;
 use moonlight_common_types::error::Error;
+use pem::Pem;
+use thiserror::Error;
 
-use crate::pair::{ClientIdentifier, ClientSecret};
-
-#[cfg(test)]
-mod tests;
+#[path = "tests.rs"]
+#[doc(hidden)]
+pub mod __tests;
 
 pub mod disabled;
 
@@ -25,6 +27,7 @@ pub struct CryptoProvider {
 }
 
 pub trait CryptoSafe: Sync + Send + Debug {}
+impl<T> CryptoSafe for T where T: Sync + Send + Debug {}
 
 pub trait Aes128GcmProvider: CryptoSafe {
     fn encrypt_aes_128_gcm_in_place(
@@ -75,12 +78,13 @@ pub trait Aes128CbcProvider: CryptoSafe {
     /// Encrypt using AES-CBC with PKCS7 padding.
     /// Returns number of bytes written after adding padding.
     ///
-    /// The output buffer must at least have the size returned from [round_to_pkcs7_safe_len](crate::crypto::round_to_pkcs7_safe_len).
+    /// The buffer must at least have the size returned from [round_to_pkcs7_safe_len](crate::crypto::round_to_pkcs7_safe_len) with the `in_len`.
     fn encrypt_aes_128_cbc_in_place(
         &self,
         key: &[u8],
         iv: &[u8],
         data: &mut [u8],
+        in_len: usize,
     ) -> Result<usize, Error>;
 
     /// Decrypt using AES-CBC with PKCS7 padding.
@@ -103,9 +107,8 @@ pub trait Aes128CbcProvider: CryptoSafe {
         output: &mut [u8],
     ) -> Result<usize, Error> {
         output[0..input.len()].copy_from_slice(input);
-        output[input.len()..].fill(0);
 
-        self.encrypt_aes_128_cbc_in_place(key, iv, output)
+        self.encrypt_aes_128_cbc_in_place(key, iv, output, input.len())
     }
 
     /// See [Self::decrypt_aes_128_cbc_in_place]
@@ -140,13 +143,47 @@ pub trait Sha256Provider: CryptoSafe {
 }
 
 /// A DER-encoded X.509 certificate.
-pub struct Certificate<Buf> {
+pub struct Certificate<Buf = Bytes> {
     pub der: Buf,
 }
 
+#[derive(Debug, Error)]
+#[error("failed to convert pem into certificate")]
+pub struct CertificateFromPemError {
+    __priv: (),
+}
+
+impl TryFrom<Pem> for Certificate {
+    type Error = CertificateFromPemError;
+
+    fn try_from(value: Pem) -> Result<Self, Self::Error> {
+        Ok(Self {
+            der: value.into_contents().into(),
+        })
+    }
+}
+
+impl<Buf, T> AsRef<T> for Certificate<Buf>
+where
+    Buf: AsRef<T>,
+{
+    fn as_ref(&self) -> &T {
+        self.der.as_ref()
+    }
+}
+
 /// A DER-encoded private key.
-pub struct PrivateKey<Buf> {
+pub struct PrivateKey<Buf = Bytes> {
     pub der: Buf,
+}
+
+impl<Buf, T> AsRef<T> for PrivateKey<Buf>
+where
+    Buf: AsRef<T>,
+{
+    fn as_ref(&self) -> &T {
+        self.der.as_ref()
+    }
 }
 
 pub trait SignatureProvider: CryptoSafe {
@@ -166,8 +203,9 @@ pub trait TlsProvider: CryptoSafe {
     fn new_client(
         &self,
         server_name: &str,
-        client_certificate: ClientIdentifier,
-        client_secret: ClientSecret,
+        client_certificate: Certificate,
+        client_private_key: PrivateKey,
+        server_certificate: Certificate,
     ) -> Result<Box<dyn TlsConnection>, Error>;
 }
 

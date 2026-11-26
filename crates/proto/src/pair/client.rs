@@ -1,14 +1,15 @@
 use moonlight_common_types::{error::Error, server::ServerVersion};
 use tracing::{Level, Span, debug, debug_span, instrument};
 
-use crate::http::{
-    ClientIdentifier, ClientSecret, ServerIdentifier,
-    pair::{
-        CHALLENGE_LENGTH, HashAlgorithm, PairPin, PairRequest, PairResponse, PairingCryptoBackend,
-        SALT_LENGTH, hash_algorithm_for_server, phase1::PairPhase1Request,
-        phase2::PairPhase2Request, phase3::PairPhase3Request, phase4::PairPhase4Request,
-        phase5::PairPhase5Request,
-    },
+use moonlight_common_types::http::pair::{
+    CHALLENGE_LENGTH, PairPin, PairRequest, PairResponse, SALT_LENGTH, phase1::PairPhase1Request,
+    phase2::PairPhase2Request, phase3::PairPhase3Request, phase4::PairPhase4Request,
+    phase5::PairPhase5Request,
+};
+
+use crate::{
+    crypto::{Certificate, CryptoProvider, PrivateKey, SharedCryptoProvider, SignatureProvider},
+    pair::{HashAlgorithm, hash_algorithm_for_server},
 };
 
 #[cfg(test)]
@@ -28,7 +29,7 @@ pub enum ClientPairingOutput {
     ///
     /// After this is returned from the implementation https requests are allowed to be returned and all requests MUST have this identifier / certificate.
     /// If this is not the case cancel the connection because a MITM is likely happening.
-    SetServerIdentifier(ServerIdentifier),
+    SetServerIdentifier(Certificate),
     /// Send this request over https to the [PairEndpoint](super::PairEndpoint) and wait for the response.
     /// The [ServerIdentifier] must be the https certificate of the server. If this is not the case the request MUST fail because a MITM is likely.
     ///
@@ -44,24 +45,19 @@ pub enum ClientPairingOutput {
 const KEY_LENGTH: usize = 16;
 const CLIENT_PAIR_SECRET_LENGTH: usize = 16;
 
-///
 /// A sans io struct that will pair to a server using the given values.
-/// After any function returns an error the struct MUST NOT be used again and the [UnpairEndpoint](crate::http::unpair::UnpairEndpoint) must be called.
 ///
-/// ## Usage
-///
-// TODO
-///
-pub struct ClientPairing<Crypto> {
+/// After any function returns an error the struct MUST NOT be used again and the [UnpairEndpoint](moonlight_common_types::http::unpair::UnpairEndpoint) must be called.
+pub struct ClientPairing {
     span: Span,
-    client_identifier: ClientIdentifier,
-    client_secret: ClientSecret,
+    crypto_provider: SharedCryptoProvider,
+    client_certificate: Certificate,
+    client_private_key: PrivateKey,
     hash_algorithm: HashAlgorithm,
     device_name: String,
     salt: [u8; SALT_LENGTH],
     aes_key: [u8; KEY_LENGTH],
     secret: [u8; CLIENT_PAIR_SECRET_LENGTH],
-    crypto_backend: Crypto,
     state: Option<State>,
 }
 
@@ -76,48 +72,45 @@ enum State {
     },
     SendPhase2 {
         challenge: [u8; CHALLENGE_LENGTH],
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
     },
     RecvPhase2 {
         challenge: [u8; CHALLENGE_LENGTH],
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
     },
     SendPhase3 {
         challenge: [u8; CHALLENGE_LENGTH],
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
         server_response_hash: [u8; HashAlgorithm::MAX_HASH_LEN],
         server_challenge: [u8; CHALLENGE_LENGTH],
     },
     RecvPhase3 {
         challenge: [u8; CHALLENGE_LENGTH],
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
         server_response_hash: [u8; HashAlgorithm::MAX_HASH_LEN],
     },
     SendPhase4 {
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
     },
     RecvPhase4 {
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
     },
     SetCertificate {
-        server_certificate: ServerIdentifier,
+        server_certificate: Certificate,
     },
     SendPhase5 {},
     RecvPhase5 {},
     Success,
 }
 
-impl<Crypto> ClientPairing<Crypto>
-where
-    Crypto: PairingCryptoBackend,
-{
+impl ClientPairing {
     pub fn new(
-        client_identifier: ClientIdentifier,
-        client_secret: ClientSecret,
+        client_identifier: Certificate,
+        client_secret: PrivateKey,
         server_version: ServerVersion,
         device_name: String,
         pin: PairPin,
-        crypto_provider: Crypto,
+        crypto_provider: &'static CryptoProvider,
     ) -> Result<Self, Error> {
         let mut salt = [0; _];
         crypto_provider.random_bytes(&mut salt)?;
@@ -141,15 +134,15 @@ where
         )
     }
     pub(crate) fn new_inner(
-        client_identifier: ClientIdentifier,
-        client_secret: ClientSecret,
+        client_certificate: Certificate,
+        client_private_key: PrivateKey,
         server_version: ServerVersion,
         device_name: String,
         pin: PairPin,
         salt: [u8; SALT_LENGTH],
         challenge: [u8; CHALLENGE_LENGTH],
         client_pair_secret: [u8; CLIENT_PAIR_SECRET_LENGTH],
-        crypto_provider: Crypto,
+        crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         let hash_algorithm = hash_algorithm_for_server(server_version);
         let aes_key = generate_aes_key(&crypto_provider, hash_algorithm, salt, pin)?;
@@ -158,15 +151,15 @@ where
 
         Ok(Self {
             span,
-            client_identifier,
-            client_secret,
+            client_certificate,
+            client_private_key,
             device_name,
             hash_algorithm,
             salt,
             aes_key,
             secret: client_pair_secret,
             state: Some(State::SendPhase1 { challenge }),
-            crypto_backend: crypto_provider,
+            crypto_provider,
         })
     }
 
@@ -208,7 +201,7 @@ where
 
                 self.state = Some(State::SendPhase2 {
                     challenge,
-                    server_certificate: ServerIdentifier::from_pem(server_certificate),
+                    server_certificate: Certificate::try_from(server_certificate)?,
                 });
 
                 Ok(())
@@ -411,7 +404,7 @@ where
 
                 Ok(ClientPairingOutput::SendHttpPairRequest(
                     PairRequest::Phase1(PairPhase1Request {
-                        client_certificate: self.client_identifier.to_pem(),
+                        client_certificate: self.client_certificate.to_pem(),
                         device_name: self.device_name.clone(),
                         salt: self.salt,
                     }),
@@ -447,7 +440,7 @@ where
                 challenge_response.extend_from_slice(
                     &self
                         .crypto_backend
-                        .client_signature(&self.client_identifier)?,
+                        .client_signature(&self.client_certificate)?,
                 );
                 challenge_response.extend_from_slice(&self.secret);
 
@@ -484,7 +477,7 @@ where
                 client_pairing_secret.extend_from_slice(
                     &self
                         .crypto_backend
-                        .sign_data(&self.client_secret, &self.secret)?,
+                        .sign_data(&self.client_private_key, &self.secret)?,
                 );
 
                 self.state = Some(State::RecvPhase4 { server_certificate });
@@ -533,14 +526,11 @@ fn salt_pin(salt: [u8; SALT_LENGTH], pin: PairPin) -> [u8; SALT_LENGTH + 4] {
 }
 
 fn hash_size_uneq<C>(
-    provider: &C,
+    provider: &CryptoProvider,
     algorithm: HashAlgorithm,
     data: &[u8],
     output: &mut [u8],
-) -> Result<(), Error>
-where
-    C: PairingCryptoBackend,
-{
+) -> Result<(), Error> {
     let mut hash = [0u8; HashAlgorithm::MAX_HASH_LEN];
     provider.hash(algorithm, data, &mut hash)?;
 
@@ -550,14 +540,11 @@ where
 }
 
 fn generate_aes_key<C>(
-    provider: &C,
+    provider: &CryptoProvider,
     algorithm: HashAlgorithm,
     salt: [u8; SALT_LENGTH],
     pin: PairPin,
-) -> Result<[u8; KEY_LENGTH], Error>
-where
-    C: PairingCryptoBackend,
-{
+) -> Result<[u8; KEY_LENGTH], Error> {
     let mut hash = [0u8; KEY_LENGTH];
 
     let salted = salt_pin(salt, pin);

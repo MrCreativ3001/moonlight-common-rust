@@ -1,0 +1,16 @@
+[package]
+name = "moonlight-common-crypto"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+moonlight-common-types.workspace = true
+
+thiserror.workspace = true
+
+pem.workspace = true
+bytes.workspace = true
+
+[lints]
+workspace = true
