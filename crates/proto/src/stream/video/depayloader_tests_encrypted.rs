@@ -1,21 +1,22 @@
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
-use crate::{
-    ServerVersion,
-    crypto::rustcrypto::RustCryptoBackend,
-    stream::{
-        AesIv, AesKey, SunshineEncryption,
-        proto::video::{
-            depayloader::{VideoDepayloader, VideoDepayloaderConfig},
-            frame::VideoFrame,
-            packet::{RtpVideoHeader, VideoFrameHeader, VideoHeader, video_header_size},
-            payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
-        },
-        video::{
-            BufferType, FrameIndex, FrameType, ServerFrameType, VideoFormat, VideoFrameBuffer,
-        },
+use moonlight_common_crypto::SharedCryptoProvider;
+use moonlight_common_types::{
+    encryption::{AesIv, AesKey, SunshineEncryption},
+    server::ServerVersion,
+    video::{
+        BufferType, FrameIndex, FrameType, ServerFrameType, VideoFormat, VideoFrameBuffer,
+        frame::VideoFrame,
+        packet::{RtpVideoHeader, VideoFrameHeader, VideoHeader, video_header_size},
     },
 };
+
+use crate::stream::video::{
+    depayloader::{VideoDepayloader, VideoDepayloaderConfig},
+    payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
+};
+
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
 
 fn sunshine_gen_7_431() -> ServerVersion {
     ServerVersion::new(7, 1, 431, -1)
@@ -45,7 +46,7 @@ fn nofec_noparse() {
             max_data_shards_per_block: 100,
             encryption: Some((encryption.aes_key, encryption.aes_iv)),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
     payloader
         .push_frame(
@@ -64,7 +65,7 @@ fn nofec_noparse() {
             server_version: sunshine_gen_7_431(),
             encryption: Some(encryption),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
 
     // assert empty
@@ -119,6 +120,7 @@ fn nofec_noparse() {
         metadata,
         parsed_frame_type,
         buffers,
+        ..
     }) = depayloader.frame(FrameIndex(1))
     else {
         panic!("expected Frame");
@@ -177,7 +179,7 @@ fn fec_noparse() {
             max_data_shards_per_block: 100,
             encryption: Some((encryption.aes_key, encryption.aes_iv)),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
     payloader
         .push_frame(
@@ -196,7 +198,7 @@ fn fec_noparse() {
             server_version: sunshine_gen_7_431(),
             encryption: Some(encryption),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
 
     // assert empty
@@ -254,6 +256,7 @@ fn fec_noparse() {
         metadata,
         parsed_frame_type,
         buffers,
+        ..
     }) = depayloader.frame(FrameIndex(1))
     else {
         panic!("expected Frame");
@@ -324,7 +327,7 @@ fn udp_datagram() {
                 aes_iv: AesIv(0),
             }),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
 
     depayloader.handle_packet(&DATAGRAM).unwrap();

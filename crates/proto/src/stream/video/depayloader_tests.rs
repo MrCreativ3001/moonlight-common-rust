@@ -1,12 +1,13 @@
 use moonlight_common_types::{
     server::ServerVersion,
     video::{
-        self, BufferType, FrameIndex, ServerFrameType, VideoFormat, VideoFrameBuffer,
+        self, BufferType, ColorSpace, FrameIndex, ServerFrameType, VideoFormat, VideoFrameBuffer,
         frame::{VideoFrame, VideoFrameMetadata},
-        packet::video_header_size,
+        packet::{VideoFrameHeader, video_header_size},
     },
 };
-use std::{iter, time::Duration};
+use smallvec::smallvec;
+use std::{assert_matches, iter, time::Duration};
 use tracing::info;
 
 use crate::stream::video::{
@@ -105,6 +106,7 @@ fn nofec_noparse() {
         metadata,
         parsed_frame_type,
         buffers,
+        ..
     }) = depayloader.frame(FrameIndex(1))
     else {
         panic!("expected Frame");
@@ -148,7 +150,7 @@ fn nofec_h264() {
         encryption: None,
     });
 
-    let expected_buffers = VideoDecodeUnitBuffers::from(vec![
+    let expected_buffers = smallvec![
         VideoFrameBuffer::<&[u8]> {
             buffer_type: BufferType::Sps,
             data: &[0u8, 0, 1, 0x67, 3, 4],
@@ -162,7 +164,7 @@ fn nofec_h264() {
             buffer_type: BufferType::PicData,
             data: &[0, 0, 1, 0x65, 0, 1],
         },
-    ]);
+    ];
     let expected_frame = expected_buffers
         .iter()
         .flat_map(|buf| buf.data)
@@ -227,7 +229,7 @@ fn nofec_h264() {
         depayloader.available_frames().collect::<Vec<_>>(),
         vec![FrameIndex(1)]
     );
-    assert_eq!(
+    assert_matches!(
         depayloader.frame(FrameIndex(1)),
         Some(VideoFrame {
             metadata: VideoFrameMetadata {
@@ -235,9 +237,12 @@ fn nofec_h264() {
                 frame_index: FrameIndex(1),
                 timestamp: Duration::from_millis(0),
                 host_processing_latency: None,
+                format: VideoFormat::H264,
+                color_space: ColorSpace::Rec709,
             },
             parsed_frame_type: video::FrameType::Idr,
             buffers: expected_buffers,
+            ..
         })
     );
 }
@@ -254,7 +259,7 @@ fn nofec_h265() {
         encryption: None,
     });
 
-    let expected_buffers = VideoDecodeUnitBuffers::from(vec![
+    let expected_buffers = smallvec![
         VideoFrameBuffer::<&[u8]> {
             buffer_type: BufferType::Vps,
             data: &[0, 0, 1, 0x40, 1, 4, 1, 2, 3, 58, 67],
@@ -272,7 +277,7 @@ fn nofec_h265() {
             buffer_type: BufferType::PicData,
             data: &[0, 0, 1, 0x28, 1, 1, 8, 5, 38, 120],
         },
-    ]);
+    ];
     let expected_frame = expected_buffers
         .iter()
         .flat_map(|buf| buf.data)
@@ -339,7 +344,7 @@ fn nofec_h265() {
         depayloader.available_frames().collect::<Vec<_>>(),
         vec![FrameIndex(1)]
     );
-    assert_eq!(
+    assert_matches!(
         depayloader.frame(FrameIndex(1)),
         Some(VideoFrame {
             metadata: VideoFrameMetadata {
@@ -347,9 +352,12 @@ fn nofec_h265() {
                 frame_index: FrameIndex(1),
                 timestamp: Duration::from_millis(0),
                 host_processing_latency: None,
+                format: VideoFormat::H265,
+                color_space: ColorSpace::Rec709,
             },
             parsed_frame_type: video::FrameType::Idr,
             buffers: expected_buffers,
+            ..
         })
     );
 }
@@ -447,6 +455,7 @@ fn fec_noparse() {
         metadata,
         parsed_frame_type,
         buffers,
+        ..
     }) = depayloader.frame(FrameIndex(1))
     else {
         panic!("expected Frame");
