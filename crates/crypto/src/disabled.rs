@@ -101,7 +101,7 @@ impl SignatureProvider for DisabledProvider {
         _certificate: Certificate<&[u8]>,
         _signature: Signature<&[u8]>,
         _data: &[u8],
-    ) -> Result<bool, Error> {
+    ) -> Result<(), Error> {
         err()
     }
 }

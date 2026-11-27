@@ -5,17 +5,8 @@ use std::{
     sync::Arc,
 };
 
-use bytes::Bytes;
-use der::{Decode, Encode};
-use moonlight_common_crypto::{
-    Certificate, CryptoSafe, PrivateKey, Signature, SignatureProvider, TlsConnection, TlsProvider,
-};
+use moonlight_common_crypto::{Certificate, CryptoSafe, PrivateKey, TlsConnection, TlsProvider};
 use moonlight_common_types::error::Error;
-use pkcs8::DecodePrivateKey;
-use rsa::{
-    RsaPrivateKey, RsaPublicKey,
-    pkcs1v15::{SigningKey, VerifyingKey},
-};
 use rustls::{
     ALL_VERSIONS, ClientConnection, DigitallySignedStruct, RootCertStore,
     client::{
@@ -24,9 +15,6 @@ use rustls::{
     },
     pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime},
 };
-use sha2::Sha256;
-use signature::{Signer, Verifier};
-use spki::DecodePublicKey;
 
 pub trait RustlsConnector: CryptoSafe {
     fn rustls_provider() -> Result<Arc<rustls::crypto::CryptoProvider>, Error>;
@@ -65,12 +53,14 @@ where
         let mut cert_store = RootCertStore::empty();
 
         let server_certificate = CertificateDer::from_slice(&server_certificate.der).into_owned();
-        cert_store.add(server_certificate).unwrap();
+        cert_store
+            .add(server_certificate)
+            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         let server_verifier = WebPkiServerVerifier::builder(Arc::new(cert_store))
             .allow_unknown_revocation_status()
             .build()
-            .unwrap();
+            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         // TODO: use server name
         let server_name = ServerName::IpAddress(IpAddr::V4(Ipv4Addr::new(0, 0, 0, 0)).into());
@@ -78,21 +68,22 @@ where
 
         let client_certificate = CertificateDer::from_slice(&client_certificate.der).into_owned();
         let client_private_key = PrivateKeyDer::try_from(client_private_key.der.as_ref())
-            .unwrap()
+            .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?
             .clone_key();
 
         let mut config = rustls::ClientConfig::builder_with_provider(T::rustls_provider()?)
             .with_protocol_versions(ALL_VERSIONS)
-            .unwrap()
+            .map_err(|err| Error::Other(Box::new(err)))?
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(server_verifier))
             .with_client_auth_cert(vec![client_certificate], client_private_key)
-            .unwrap();
+            .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;
 
         // Disable resumption, Sunshine cannot handle them
         config.resumption = Resumption::disabled();
 
-        let connection = ClientConnection::new(Arc::new(config), server_name).unwrap();
+        let connection = ClientConnection::new(Arc::new(config), server_name)
+            .expect("failed to create new rustls connection");
 
         Ok(Box::new(TlsConnectionImpl { inner: connection }))
     }
@@ -105,22 +96,43 @@ struct TlsConnectionImpl {
 
 impl TlsConnection for TlsConnectionImpl {
     fn write_plaintext(&mut self, bytes: &[u8]) -> Result<usize, Error> {
-        let len = self.inner.writer().write(&bytes).unwrap();
+        let len = self
+            .inner
+            .writer()
+            .write(bytes)
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
         Ok(len)
     }
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
         let mut bytes = Cursor::new(bytes);
-        let len = self.inner.write_tls(&mut bytes).unwrap();
+        let len = self
+            .inner
+            .write_tls(&mut bytes)
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
         Ok(len)
     }
 
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error> {
         let mut bytes = Cursor::new(bytes);
-        let len = self.inner.read_tls(&mut bytes).unwrap();
+        let len = self
+            .inner
+            .read_tls(&mut bytes)
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
+        self.inner
+            .process_new_packets()
+            .map_err(|err| Error::Other(Box::new(err)))?;
         Ok(len)
     }
     fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
-        let len = self.inner.reader().read(bytes).unwrap();
+        let len = self
+            .inner
+            .reader()
+            .read(bytes)
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
         Ok(len)
     }
 }

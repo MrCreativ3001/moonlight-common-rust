@@ -62,6 +62,15 @@ pub enum Error {
     // -- Crypto
     #[error("failed to decrypt data: {0}")]
     DecryptFailed(&'static str),
+    /// Returned when data verification fails in aes gcm or when verifying signatures.
+    #[error("failed to verify data: {0}")]
+    DataVerificationFailed(&'static str),
+    #[error("a buffer had an invalid size: {0}")]
+    InvalidBufferSize(&'static str),
+    #[error("invalid certificate: {0}")]
+    InvalidCertificate(String),
+    #[error("invalid certificate: {0}")]
+    InvalidPrivateKey(String),
     // --- Parsing ---
     // TODO
     // #[error("session parse")]

@@ -207,12 +207,13 @@ pub trait SignatureProvider: CryptoSafe {
 
     fn signature(&self, certificate: Certificate) -> Result<Signature, Error>;
 
+    /// Returns `Err(Error::DataVerificationFailed)` on error.
     fn verify_signature(
         &self,
         certificate: Certificate<&[u8]>,
         signature: Signature<&[u8]>,
         data: &[u8],
-    ) -> Result<bool, Error>;
+    ) -> Result<(), Error>;
 }
 
 pub trait TlsProvider: CryptoSafe {

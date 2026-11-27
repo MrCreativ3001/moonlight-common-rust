@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use tracing::debug;
+
 use aes::{
     Aes128,
     cipher::{
@@ -15,7 +17,7 @@ use cbc::{Decryptor, Encryptor};
 use der::{Decode, Encode};
 use moonlight_common_crypto::{
     Aes128CbcProvider, Aes128GcmProvider, Certificate, CryptoProvider, PrivateKey, RandomProvider,
-    Sha1Provider, Sha256Provider, Signature, SignatureProvider,
+    Sha1Provider, Sha256Provider, Signature, SignatureProvider, round_to_pkcs7_padded_len,
 };
 use moonlight_common_types::error::Error;
 use pkcs8::DecodePrivateKey;
@@ -48,6 +50,10 @@ pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
 #[derive(Debug)]
 struct Aes128GcmImpl;
 
+const ERROR_AES_GCM_TAG: &str = "the aes gcm tag isn't 16 bytes long";
+const ERROR_AES_GCM_IV: &str = "the aes gcm iv isn't 12 or 16 bytes long";
+const ERROR_AES_GCM_TAG_VERIFY: &str = "failed to verify gcm data";
+
 impl Aes128GcmProvider for Aes128GcmImpl {
     fn encrypt_aes_128_gcm_in_place(
         &self,
@@ -56,13 +62,17 @@ impl Aes128GcmProvider for Aes128GcmImpl {
         data: &mut [u8],
         tag: &mut [u8],
     ) -> Result<(), Error> {
+        if tag.len() != 16 {
+            return Err(Error::InvalidBufferSize(ERROR_AES_GCM_TAG));
+        }
+
         match iv.len() {
             12 => {
                 let cipher = AesGcm::<Aes128, U12>::new(key.into());
 
                 let new_tag = cipher
                     .encrypt_in_place_detached(iv.into(), &[], data)
-                    .unwrap();
+                    .expect("failed to encrypt aes gcm data");
 
                 tag.copy_from_slice(&new_tag);
 
@@ -73,13 +83,13 @@ impl Aes128GcmProvider for Aes128GcmImpl {
 
                 let new_tag = cipher
                     .encrypt_in_place_detached(iv.into(), &[], data)
-                    .unwrap();
+                    .expect("failed to encrypt aes gcm data");
 
                 tag.copy_from_slice(&new_tag);
 
                 Ok(())
             }
-            _ => todo!(),
+            _ => Err(Error::InvalidBufferSize(ERROR_AES_GCM_IV)),
         }
     }
     fn decrypt_aes_128_gcm_in_place(
@@ -95,7 +105,7 @@ impl Aes128GcmProvider for Aes128GcmImpl {
 
                 cipher
                     .decrypt_in_place_detached(iv.into(), &[], data, tag.into())
-                    .unwrap();
+                    .map_err(|_| Error::DataVerificationFailed(ERROR_AES_GCM_TAG_VERIFY))?;
 
                 Ok(())
             }
@@ -104,11 +114,11 @@ impl Aes128GcmProvider for Aes128GcmImpl {
 
                 cipher
                     .decrypt_in_place_detached(iv.into(), &[], data, tag.into())
-                    .unwrap();
+                    .map_err(|_| Error::DataVerificationFailed(ERROR_AES_GCM_TAG_VERIFY))?;
 
                 Ok(())
             }
-            _ => todo!(),
+            _ => Err(Error::InvalidBufferSize(ERROR_AES_GCM_IV)),
         }
     }
 }
@@ -124,13 +134,20 @@ impl Aes128CbcProvider for Aes128CbcImpl {
         data: &mut [u8],
         in_len: usize,
     ) -> Result<usize, Error> {
+        if data.len() < round_to_pkcs7_padded_len(in_len) {
+            debug!(data_len = %data.len(), "faild to encrypt aes cbc");
+            return Err(Error::InvalidBufferSize(
+                "data has an invalid buffer for encrypting aes cbc size",
+            ));
+        }
+
         let cipher = Encryptor::<Aes128>::new_from_slices(key, iv).unwrap();
 
         let output = cipher
             .encrypt_padded_inout_mut::<Pkcs7>(
                 InOutBufReserved::from_mut_slice(data, in_len).unwrap(),
             )
-            .unwrap();
+            .expect("failed to encrypt aes cbc");
 
         Ok(output.len())
     }
@@ -144,7 +161,7 @@ impl Aes128CbcProvider for Aes128CbcImpl {
 
         let output = cipher
             .decrypt_padded_inout_mut::<Pkcs7>(data.into())
-            .unwrap();
+            .map_err(|_| Error::DecryptFailed("failed to unpad aes cbc"))?;
 
         Ok(output.len())
     }
@@ -175,7 +192,8 @@ struct SignatureImpl;
 
 impl SignatureProvider for SignatureImpl {
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
-        let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der).unwrap();
+        let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der)
+            .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;
 
         let signing_key = SigningKey::<Sha256>::new(private_key);
 
@@ -186,7 +204,8 @@ impl SignatureProvider for SignatureImpl {
     }
 
     fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
-        let certificate = x509_cert::Certificate::from_der(&certificate.der).unwrap();
+        let certificate = x509_cert::Certificate::from_der(&certificate.der)
+            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         Ok(Signature {
             bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
@@ -198,21 +217,29 @@ impl SignatureProvider for SignatureImpl {
         certificate: Certificate<&[u8]>,
         signature: Signature<&[u8]>,
         data: &[u8],
-    ) -> Result<bool, Error> {
-        let certificate = x509_cert::Certificate::from_der(certificate.der).unwrap();
+    ) -> Result<(), Error> {
+        let certificate = x509_cert::Certificate::from_der(certificate.der)
+            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         let spki = certificate.tbs_certificate.subject_public_key_info;
 
-        let public_key = RsaPublicKey::from_public_key_der(&spki.to_der().unwrap()).unwrap();
+        let public_key = RsaPublicKey::from_public_key_der(
+            &spki
+                .to_der()
+                .map_err(|err| Error::InvalidCertificate(err.to_string()))?,
+        )
+        .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         let verifying_key = VerifyingKey::<Sha256>::new(public_key);
 
-        Ok(verifying_key
+        verifying_key
             .verify(
                 data,
                 &rsa::pkcs1v15::Signature::try_from(signature.bitstring).unwrap(),
             )
-            .is_ok())
+            .map_err(|_| Error::DataVerificationFailed("failed to verify data with certificate"))?;
+
+        Ok(())
     }
 }
 
