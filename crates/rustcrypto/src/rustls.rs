@@ -44,9 +44,6 @@ where
     pub const TLS_PROVIDER: &dyn TlsProvider = &TlsImpl::<T> {
         __phantom: PhantomData,
     };
-    pub const SIGNATURE_PROVIDER: &dyn SignatureProvider = &SignatureImpl::<T> {
-        __phantom: PhantomData,
-    };
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -187,56 +184,5 @@ impl ServerCertVerifier for NoServerNameVerification {
 
     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
         self.inner.supported_verify_schemes()
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct SignatureImpl<T> {
-    __phantom: PhantomData<T>,
-}
-
-impl<T> SignatureProvider for SignatureImpl<T>
-where
-    T: RustlsConnector,
-{
-    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
-        let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der).unwrap();
-
-        let signing_key = SigningKey::<Sha256>::new(private_key);
-
-        let signature = signing_key.sign(data);
-        let signature = Box::<[u8]>::from(signature);
-
-        Ok(signature.into())
-    }
-
-    fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
-        let certificate = x509_cert::Certificate::from_der(&certificate.der).unwrap();
-
-        Ok(Signature {
-            bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
-        })
-    }
-
-    fn verify_signature(
-        &self,
-        certificate: Certificate<&[u8]>,
-        signature: Signature<&[u8]>,
-        data: &[u8],
-    ) -> Result<bool, Error> {
-        let certificate = x509_cert::Certificate::from_der(certificate.der).unwrap();
-
-        let spki = certificate.tbs_certificate.subject_public_key_info;
-
-        let public_key = RsaPublicKey::from_public_key_der(&spki.to_der().unwrap()).unwrap();
-
-        let verifying_key = VerifyingKey::<Sha256>::new(public_key);
-
-        Ok(verifying_key
-            .verify(
-                data,
-                &rsa::pkcs1v15::Signature::try_from(signature.bitstring).unwrap(),
-            )
-            .is_ok())
     }
 }

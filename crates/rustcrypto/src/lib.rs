@@ -10,16 +10,25 @@ use aes::{
     },
 };
 use aes_gcm::{AeadInPlace, AesGcm, KeyInit};
+use bytes::Bytes;
 use cbc::{Decryptor, Encryptor};
+use der::{Decode, Encode};
 use moonlight_common_crypto::{
-    Aes128CbcProvider, Aes128GcmProvider, CryptoProvider, RandomProvider, Sha1Provider,
-    Sha256Provider,
+    Aes128CbcProvider, Aes128GcmProvider, Certificate, CryptoProvider, PrivateKey, RandomProvider,
+    Sha1Provider, Sha256Provider, Signature, SignatureProvider,
 };
 use moonlight_common_types::error::Error;
+use pkcs8::DecodePrivateKey;
 use rand_v8::RngCore;
-use rsa::rand_core::OsRng;
+use rsa::{
+    RsaPrivateKey, RsaPublicKey,
+    pkcs1v15::{SigningKey, VerifyingKey},
+    rand_core::OsRng,
+};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
+use signature::{Signer, Verifier};
+use spki::DecodePublicKey;
 use thiserror::Error;
 
 use crate::rustls::{RustlsConnector, RustlsCryptoProvider};
@@ -31,7 +40,7 @@ pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     aes_128_cbc_provider: &Aes128CbcImpl,
     sha1_provider: &Sha1Impl,
     sha256_provider: &Sha256Impl,
-    signature_provider: RustlsCryptoProvider::<DefaultRustlsConnector>::SIGNATURE_PROVIDER,
+    signature_provider: &SignatureImpl,
     tls_provider: RustlsCryptoProvider::<DefaultRustlsConnector>::TLS_PROVIDER,
     random_provider: &RandomImpl,
 };
@@ -158,6 +167,52 @@ impl Sha256Provider for Sha256Impl {
     fn sha256(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
         output.copy_from_slice(&Sha256::digest(data));
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct SignatureImpl;
+
+impl SignatureProvider for SignatureImpl {
+    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
+        let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der).unwrap();
+
+        let signing_key = SigningKey::<Sha256>::new(private_key);
+
+        let signature = signing_key.sign(data);
+        let signature = Box::<[u8]>::from(signature);
+
+        Ok(signature.into())
+    }
+
+    fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
+        let certificate = x509_cert::Certificate::from_der(&certificate.der).unwrap();
+
+        Ok(Signature {
+            bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
+        })
+    }
+
+    fn verify_signature(
+        &self,
+        certificate: Certificate<&[u8]>,
+        signature: Signature<&[u8]>,
+        data: &[u8],
+    ) -> Result<bool, Error> {
+        let certificate = x509_cert::Certificate::from_der(certificate.der).unwrap();
+
+        let spki = certificate.tbs_certificate.subject_public_key_info;
+
+        let public_key = RsaPublicKey::from_public_key_der(&spki.to_der().unwrap()).unwrap();
+
+        let verifying_key = VerifyingKey::<Sha256>::new(public_key);
+
+        Ok(verifying_key
+            .verify(
+                data,
+                &rsa::pkcs1v15::Signature::try_from(signature.bitstring).unwrap(),
+            )
+            .is_ok())
     }
 }
 
