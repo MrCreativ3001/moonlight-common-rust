@@ -1,9 +1,11 @@
 use bytes::Bytes;
 use core::fmt;
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
     audio::{AudioFrame, OpusMultistreamConfig},
     encryption::SunshineEncryption,
     error::Error,
+    ping::packet::SunshinePing,
 };
 use sans_io_time::Instant;
 use std::{
@@ -15,17 +17,11 @@ use std::{
 use thiserror::Error;
 use tracing::{Level, debug, info, instrument, trace};
 
-use crate::{
-    crypto::{CryptoProvider, SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED},
-    stream::{
-        audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
-        ping::{
-            packet::SunshinePing,
-            sender::{PingSender, PingSenderConfig},
-        },
-        runtime::{Receive, Transmit, UdpStream},
-        soonest,
-    },
+use crate::stream::{
+    audio::depayloader::{AudioDepayloader, AudioDepayloaderConfig, AudioDepayloaderError},
+    ping::sender::{PingSender, PingSenderConfig},
+    runtime::{Receive, Transmit, UdpStream},
+    soonest,
 };
 
 #[cfg(test)]
@@ -69,7 +65,7 @@ pub struct AudioStream {
 impl AudioStream {
     #[instrument(level = Level::DEBUG)]
     pub fn new_unencrypted(now: Instant, config: AudioStreamConfig) -> Self {
-        Self::new(now, config, CRYPTO_PROVIDER_DISABLED)
+        Self::new(now, config, &CRYPTO_PROVIDER_DISABLED)
     }
 
     #[instrument(level = Level::DEBUG, skip(crypto_provider))]

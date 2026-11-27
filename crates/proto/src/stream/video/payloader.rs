@@ -2,32 +2,25 @@
 // Sunshine payloading: https://github.com/LizardByte/Sunshine/blob/69d7b6df27375c622db7e329f87dcd885efad76f/src/stream.cpp#L1268-L1590
 // Wolf payloading: https://github.com/games-on-whales/wolf/blob/2c15d61107e48ca2fe3d350a703546aecb3eab78/src/moonlight-server/gst-plugin/video.hpp
 
-use std::{array, collections::VecDeque, sync::Arc, time::Duration};
+use std::{array, collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
+    encryption::{AesIv, AesKey},
     error::Error,
     server::ServerVersion,
-    stream::{
-        connection::{AesIv, AesKey},
-        video::ServerFrameType,
-    },
+    video::ServerFrameType,
 };
 use tracing::{Level, instrument, trace, warn};
 
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        CryptoProvider,
-        video::{
-            depayloader::create_video_reed_solomon,
-            packet::{
-                EncryptedVideoHeader, MAX_VIDEO_SHARDS_PER_FEC_BLOCK, RtpVideoHeader,
-                VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader, VideoHeader,
-                VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks, fec_percentage_from,
-                fec_percentage_to_parity_shards, video_header_size,
-            },
-        },
+use crate::stream::video::{
+    depayloader::create_video_reed_solomon,
+    packet::{
+        EncryptedVideoHeader, MAX_VIDEO_SHARDS_PER_FEC_BLOCK, RtpVideoHeader, VIDEO_FLAG_EXTENSION,
+        VideoFecInfo, VideoFrameHeader, VideoHeader, VideoHeaderExtraFlags, VideoHeaderFlags,
+        VideoMultiFecBlocks, fec_percentage_from, fec_percentage_to_parity_shards,
+        video_header_size,
     },
 };
 
@@ -35,7 +28,7 @@ use crate::{
 #[path = "payloader_tests.rs"]
 mod tests;
 
-#[cfg(all(test, feature = "rustcrypto"))]
+#[cfg(test)]
 #[path = "payloader_tests_encrypted.rs"]
 mod tests_encrypted;
 
@@ -79,7 +72,7 @@ struct Encryption {
 }
 
 pub struct VideoPayloader {
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     payload_len: usize,
     max_data_shards_per_block: usize,
     fec_config: Option<VideoPayloaderFecConfig>,
@@ -101,11 +94,11 @@ fn header_size(encrypted: bool) -> usize {
 
 impl VideoPayloader {
     pub fn new_unencrypted(config: VideoPayloaderConfig) -> Self {
-        Self::new(config, Arc::new(DisabledCryptoBackend))
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
     }
 
     #[instrument(level = Level::DEBUG)]
-    pub fn new(mut config: VideoPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
+    pub fn new(mut config: VideoPayloaderConfig, crypto_provider: SharedCryptoProvider) -> Self {
         // TODO: don't panic, but use errors instead
         let header_size = video_header_size(config.encryption.is_some());
         assert!(
@@ -122,7 +115,7 @@ impl VideoPayloader {
         config.max_data_shards_per_block = config.max_data_shards_per_block.clamp(1, 100);
 
         Self {
-            crypto_backend,
+            crypto_provider,
             payload_len,
             max_data_shards_per_block: config.max_data_shards_per_block,
             fec_config: config.fec,
@@ -431,7 +424,7 @@ impl VideoPayloader {
                     tag: [0; 16],
                 };
 
-                if let Err(err) = self.crypto_backend.encrypt_aes_gcm(
+                if let Err(err) = self.crypto_provider.encrypt_aes_gcm(
                     &encryption.aes_key,
                     &iv_array,
                     &packet,

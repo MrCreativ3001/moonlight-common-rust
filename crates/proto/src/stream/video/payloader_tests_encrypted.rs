@@ -1,17 +1,18 @@
-use std::sync::Arc;
-
-use crate::{
-    ServerVersion,
-    crypto::rustcrypto::RustCryptoBackend,
-    stream::{
-        AesIv, AesKey,
-        proto::video::{
-            packet::{VideoFrameHeader, video_header_size},
-            payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
-        },
-        video::ServerFrameType,
+use moonlight_common_crypto::SharedCryptoProvider;
+use moonlight_common_types::{
+    encryption::{AesIv, AesKey},
+    server::ServerVersion,
+    video::{
+        ServerFrameType,
+        packet::{VideoFrameHeader, video_header_size},
     },
 };
+
+use crate::stream::video::payloader::{
+    VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig,
+};
+
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
 
 fn sunshine_gen_7_431() -> ServerVersion {
     ServerVersion::new(7, 1, 431, -1)
@@ -33,7 +34,7 @@ fn nofec() {
             fec: None,
             encryption: Some((aes_key, AesIv(0))),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
 
     payloader
@@ -92,7 +93,7 @@ fn fec() {
             }),
             encryption: Some((aes_key, AesIv(0))),
         },
-        Arc::new(RustCryptoBackend),
+        CRYPTO_PROVIDER,
     );
 
     payloader

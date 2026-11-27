@@ -6,6 +6,7 @@ use thiserror::Error;
 use crate::error::Error;
 
 pub mod apollo;
+pub mod foundation;
 
 #[derive(Debug, Error, Clone, PartialEq)]
 #[error("failed to parse the state of the server")]

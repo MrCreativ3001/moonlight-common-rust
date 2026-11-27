@@ -7,7 +7,7 @@ use std::{
 };
 
 use bytes::Bytes;
-use moonlight_common_types::{error::Error, stream::control::PacketSendError};
+use moonlight_common_types::{control::PacketSendError, error::Error};
 use rusty_enet::{
     Address, Event, Host, HostSettings, MTU_MAX, PacketReceived, Peer, PeerID, Socket,
     SocketOptions,

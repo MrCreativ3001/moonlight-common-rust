@@ -3,18 +3,15 @@ use std::{
     str::FromStr,
 };
 
-use moonlight_common_types::stream::connection::AesKey;
-
-use crate::stream::{
-    CryptoProvider,
+use moonlight_common_types::{
+    encryption::AesKey,
     rtsp::{
-        client::{RtspClient, RtspClientConfig, RtspInput, RtspOutput},
-        raw::{
-            RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
-            RtspResponseMessage,
-        },
+        RtspAddr, RtspCommand, RtspProtocol, RtspRequest, RtspRequestMessage, RtspResponse,
+        RtspResponseMessage,
     },
 };
+
+use crate::stream::rtsp::client::{RtspClient, RtspClientConfig, RtspInput, RtspOutput};
 
 #[test]
 fn rtsp_command() {
@@ -455,8 +452,8 @@ fn rtsp_send_no_response_instant_disconnect() {
     assert_eq!(rtsp.poll_output().unwrap(), RtspOutput::Timeout);
 }
 
-#[allow(unused)]
-fn send_receive_encrypted(crypto: CryptoProvider) {
+#[test]
+fn send_receive_encrypted() {
     let mut rtsp = RtspClient::new(
         RtspClientConfig {
             remote_addr: SocketAddr::new(Ipv4Addr::new(192, 168, 178, 139).into(), 49010),
@@ -466,7 +463,7 @@ fn send_receive_encrypted(crypto: CryptoProvider) {
                 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67,
             ])),
         },
-        crypto,
+        &moonlight_common_rustcrypto::CRYPTO_PROVIDER,
     );
 
     let request = RtspRequest {
@@ -550,24 +547,4 @@ fn send_receive_encrypted(crypto: CryptoProvider) {
         }
     );
     assert_eq!(rtsp.poll_output().unwrap(), RtspOutput::Timeout);
-}
-
-#[cfg(feature = "openssl")]
-#[test]
-fn send_receive_encrypted_openssl() {
-    use std::sync::Arc;
-
-    use crate::crypto::openssl::OpenSSLCryptoBackend;
-
-    send_receive_encrypted(Arc::new(OpenSSLCryptoBackend) as _);
-}
-
-#[cfg(feature = "rustcrypto")]
-#[test]
-fn send_receive_encrypted_rustcrypto() {
-    use std::sync::Arc;
-
-    use crate::crypto::rustcrypto::RustCryptoBackend;
-
-    send_receive_encrypted(Arc::new(RustCryptoBackend) as _);
 }

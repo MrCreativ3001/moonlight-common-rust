@@ -9,6 +9,7 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_internal::ports::{DEFAULT_AUDIO_PORT, DEFAULT_VIDEO_PORT};
 use moonlight_common_types::{
     audio::{AudioConfig, OpusMultistreamConfig},
@@ -18,44 +19,46 @@ use moonlight_common_types::{
     },
     control::packet::ControlPacket,
     error::Error,
+    rtsp::{
+        RtspAddr, RtspAddrParseError,
+        messages::{
+            announce::RtspAnnounceRequest,
+            describe::{RtspDescribeRequest, RtspDescribeResponse},
+            options::RtspOptionsRequest,
+            play::RtspPlayRequest,
+            setup_audio::{RtspSetupAudioRequest, RtspSetupAudioResponse},
+            setup_control::{RtspSetupControlRequest, RtspSetupControlResponse},
+            setup_video::{RtspSetupVideoRequest, RtspSetupVideoResponse},
+        },
+    },
     sdp::{
         client::{ClientSessionDescription, MoonlightFeatureFlags, SunshineEncryptionFlags},
         server::ServerSessionDescription,
     },
-    server::ServerVersion,
+    server::{
+        ServerVersion,
+        foundation::microphone::{RtspSetupFoundationMicRequest, RtspSetupFoundationMicResponse},
+    },
     video::{ServerCodecModeSupport, VideoCapabilities, VideoFormat, VideoFormats, VideoSetup},
 };
 use thiserror::Error;
 use tracing::{Level, debug, info, instrument, warn};
 
-use crate::{
-    crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED},
-    stream::{
-        audio::stream::{AudioStream, AudioStreamConfig},
-        control::{
-            peer::ControlEncryptionMethod,
-            stream::{ControlStream, ControlStreamConfig},
-        },
-        ip_addr::is_private_network_address,
-        microphone::foundation::{
-            FOUNDATION_DEFAULT_MIC_PORT, FoundationMicStream, FoundationMicStreamConfig,
-            rtsp::{RtspSetupFoundationMicRequest, RtspSetupFoundationMicResponse},
-        },
-        rtsp::{
-            client::{RtspClient, RtspClientConfig, RtspClientError, RtspInput, RtspOutput},
-            moonlight::{
-                RtspAnnounceRequest, RtspDescribeRequest, RtspDescribeResponse, RtspOptionsRequest,
-                RtspPlayRequest, RtspSetupAudioRequest, RtspSetupAudioResponse,
-                RtspSetupControlRequest, RtspSetupControlResponse, RtspSetupVideoRequest,
-                RtspSetupVideoResponse,
-            },
-            raw::{RtspAddr, RtspAddrParseError},
-        },
-        video::{
-            depayloader::VideoDepayloaderConfig,
-            sdp_packet_size_into_actual_packet_size,
-            stream::{VideoStream, VideoStreamConfig},
-        },
+use crate::stream::{
+    audio::stream::{AudioStream, AudioStreamConfig},
+    control::{
+        peer::ControlEncryptionMethod,
+        stream::{ControlStream, ControlStreamConfig},
+    },
+    ip_addr::is_private_network_address,
+    microphone::foundation::{
+        FOUNDATION_DEFAULT_MIC_PORT, FoundationMicStream, FoundationMicStreamConfig,
+    },
+    rtsp::client::{RtspClient, RtspClientConfig, RtspClientError, RtspInput, RtspOutput},
+    video::{
+        depayloader::VideoDepayloaderConfig,
+        sdp_packet_size_into_actual_packet_size,
+        stream::{VideoStream, VideoStreamConfig},
     },
 };
 
@@ -214,7 +217,7 @@ impl MoonlightStreamSetup {
             now,
             config,
             settings,
-            CRYPTO_PROVIDER_DISABLED,
+            &CRYPTO_PROVIDER_DISABLED,
             video_capabilities,
         )
     }
@@ -555,7 +558,7 @@ impl MoonlightStreamSetup {
                                     addr,
                                     encryption: encrypted.then_some(self.client_config.encryption),
                                 },
-                                self.crypto_provider.clone(),
+                                self.crypto_provider,
                             );
 
                             self.state = State::RtspSetupFoundationMicReceive {

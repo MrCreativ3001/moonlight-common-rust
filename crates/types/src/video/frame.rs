@@ -52,7 +52,7 @@ pub struct VideoFrameTimings {
 }
 
 #[derive(Debug, PartialEq)]
-pub struct VideoFrame<Buf> {
+pub struct VideoFrame<Buf = Bytes> {
     /// Metadata of a video frame.
     pub metadata: VideoFrameMetadata,
     /// Parsed type of this frame.

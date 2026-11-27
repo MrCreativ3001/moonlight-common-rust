@@ -1,39 +1,32 @@
-use std::{array, collections::BTreeMap, ops::Range, sync::Arc, time::Duration};
+use std::{array, collections::BTreeMap, ops::Range, time::Duration};
 
-use bytes::BytesMut;
+use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
+    encryption::SunshineEncryption,
     error::Error,
     server::ServerVersion,
-    stream::{
-        connection::SunshineEncryption,
-        video::{FrameIndex, ServerFrameType, VideoFormat, VideoFormats},
+    video::{
+        ColorSpace, FrameIndex, ServerFrameType, VideoFormat, VideoFormats,
+        frame::{VideoFrame, VideoFrameMetadata, VideoFrameTimings},
+        packet::{
+            EncryptedVideoHeader, MAX_VIDEO_FEC_BLOCKS, MAX_VIDEO_SHARDS_PER_FEC_BLOCK,
+            RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFrameHeader, VideoHeader, VideoHeaderFlags,
+            fec_percentage_to_parity_shards, video_header_size,
+        },
     },
 };
 use thiserror::Error;
 use tracing::{debug, debug_span, instrument, trace, warn};
 
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        CryptoProvider,
-        fec::ArrayShard,
-        video::{
-            frame::{OwnedVideoFrame, VideoFrame, VideoFrameMetadata, parse_frame},
-            packet::{
-                EncryptedVideoHeader, MAX_VIDEO_FEC_BLOCKS, MAX_VIDEO_SHARDS_PER_FEC_BLOCK,
-                RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFrameHeader, VideoHeader,
-                VideoHeaderFlags, fec_percentage_to_parity_shards, video_header_size,
-            },
-        },
-    },
-};
+use crate::stream::fec::ArrayShard;
 
 #[cfg(test)]
 #[path = "depayloader_tests.rs"]
 mod tests;
 
-#[cfg(all(test, feature = "rustcrypto"))]
+#[cfg(test)]
 #[path = "depayloader_tests_encrypted.rs"]
 mod tests_encrypted;
 
@@ -117,7 +110,7 @@ struct Frame {
 
 #[derive(Debug)]
 pub struct VideoDepayloader {
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     config: VideoDepayloaderConfig,
     packets: BTreeMap<u16, Packet>,
     frames: BTreeMap<FrameIndex, Frame>,
@@ -132,17 +125,17 @@ pub(crate) fn create_video_reed_solomon(data_shards: usize, parity_shards: usize
 impl VideoDepayloader {
     /// See [new](Self::new)
     pub fn new_unencrypted(config: VideoDepayloaderConfig) -> Self {
-        Self::new(config, Arc::new(DisabledCryptoBackend))
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
     }
 
     /// Creates a new VideoDepayloader
     ///
     /// Our FEC recovery code doesn't work properly until Gen 5
     /// <https://github.com/moonlight-stream/moonlight-common-c/blob/2a5a1f3e8a57cbbb316ed7dfff3a3965c2e77d25/src/RtpVideoQueue.c#L253-L258>
-    pub fn new(config: VideoDepayloaderConfig, crypto_backend: CryptoProvider) -> Self {
+    pub fn new(config: VideoDepayloaderConfig, crypto_provider: SharedCryptoProvider) -> Self {
         Self {
             decrypt_buffer: vec![0; config.packet_size - EncryptedVideoHeader::SIZE],
-            crypto_backend,
+            crypto_provider,
             config,
             packets: Default::default(),
             frames: Default::default(),
@@ -199,7 +192,7 @@ impl VideoDepayloader {
         Some(metadata)
     }
     /// Get the fully parsed and finished frame if it is fully reconstructible.
-    pub fn frame(&self, frame_index: FrameIndex) -> Option<VideoFrame<'_>> {
+    pub fn frame(&self, frame_index: FrameIndex) -> Option<VideoFrame<&[u8]>> {
         let frame = self.constructed_frame(frame_index)?;
 
         let (metadata, data_range) = self.parse_frame_header(
@@ -208,15 +201,23 @@ impl VideoDepayloader {
             &frame.buffer,
         );
 
-        Some(parse_frame(
+        let Some(frame) = VideoFrame::parse_slice(
             metadata,
+            VideoFrameTimings {
+                enqueue_time: Duration::ZERO,
+                receive_time: Duration::ZERO,
+            },
             &frame.buffer[data_range],
-            self.config.format,
-        ))
+        ) else {
+            warn!(metadata = ?metadata, "failed to parse frame");
+            return None;
+        };
+
+        Some(frame)
     }
 
     /// This will also discard the frame.
-    pub fn take_frame(&mut self, frame_index: FrameIndex) -> Option<OwnedVideoFrame> {
+    pub fn take_frame(&mut self, frame_index: FrameIndex) -> Option<VideoFrame<Bytes>> {
         if !self.is_frame_available(frame_index) {
             return None;
         }
@@ -233,12 +234,19 @@ impl VideoDepayloader {
 
         // Shorten the frame to the range
         let full_frame = frame.buffer.freeze();
-
-        Some(OwnedVideoFrame {
-            format: self.config.format,
+        let Some(frame) = VideoFrame::parse_bytes(
             metadata,
-            frame_data: full_frame.slice(data_range),
-        })
+            VideoFrameTimings {
+                receive_time: Duration::ZERO,
+                enqueue_time: Duration::ZERO,
+            },
+            full_frame,
+        ) else {
+            warn!(metadata = ?metadata, "failed to parse frame");
+            return None;
+        };
+
+        Some(frame)
     }
 
     /// Discard everything that is currently known about the frame.
@@ -270,6 +278,9 @@ impl VideoDepayloader {
                     frame_type: ServerFrameType::PFrame,
                     host_processing_latency: None,
                     timestamp,
+                    format: self.config.format,
+                    // TODO: how to find this out?
+                    color_space: ColorSpace::Rec709,
                 },
                 0..0,
             );
@@ -352,6 +363,9 @@ impl VideoDepayloader {
             frame_type: frame_header.frame_type,
             host_processing_latency,
             timestamp,
+            format: self.config.format,
+            // TODO: how to find this out?
+            color_space: ColorSpace::Rec709,
         };
 
         (metadata, frame_header_len..full_frame.len())
@@ -641,7 +655,7 @@ impl VideoDepayloader {
                     .unwrap(),
             );
 
-            match self.crypto_backend.decrypt_aes_gcm(
+            match self.crypto_provider.decrypt_aes_gcm(
                 aes_key,
                 &encryption_header.iv,
                 &packet[EncryptedVideoHeader::SIZE..],

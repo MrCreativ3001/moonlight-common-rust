@@ -1,10 +1,4 @@
-use crate::stream::video::packet::{EncryptedVideoHeader, RtpVideoHeader};
-
-pub mod frame;
-#[allow(unused)]
-mod nal;
-
-mod packet;
+use moonlight_common_types::video::packet::{EncryptedVideoHeader, RtpVideoHeader};
 
 pub mod depayloader;
 pub mod payloader;

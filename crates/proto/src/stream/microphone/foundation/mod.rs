@@ -7,13 +7,13 @@
 
 use std::{convert::Infallible, net::SocketAddr, time::Duration};
 
-use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
+use moonlight_common_crypto::SharedCryptoProvider;
+use moonlight_common_types::{encryption::SunshineEncryption, error::Error};
 use sans_io_time::Instant;
 
 use tracing::{Level, instrument};
 
 use crate::stream::{
-    CryptoProvider,
     microphone::foundation::payloader::{FoundationMicPayloader, FoundationMicPayloaderConfig},
     runtime::{Receive, Transmit, UdpStream},
 };
@@ -24,7 +24,6 @@ pub const FOUNDATION_DEFAULT_MIC_PORT: u16 = 47996;
 
 pub mod packet;
 pub mod payloader;
-pub mod rtsp;
 
 #[derive(Debug)]
 pub struct FoundationMicStreamConfig {
@@ -40,11 +39,11 @@ pub struct FoundationMicStream {
 }
 
 impl FoundationMicStream {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
     pub fn new(
         now: Instant,
         config: FoundationMicStreamConfig,
-        crypto_backend: CryptoProvider,
+        crypto_provider: SharedCryptoProvider,
     ) -> Self {
         Self {
             addr: config.addr,
@@ -52,7 +51,7 @@ impl FoundationMicStream {
                 FoundationMicPayloaderConfig {
                     encryption: config.encryption,
                 },
-                crypto_backend,
+                crypto_provider,
             ),
         }
     }

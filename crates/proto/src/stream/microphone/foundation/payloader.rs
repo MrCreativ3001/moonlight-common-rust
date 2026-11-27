@@ -1,23 +1,26 @@
 use std::{collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
-use moonlight_common_types::{error::Error, stream::connection::SunshineEncryption};
-use thiserror::Error;
-
-use crate::{
-    crypto::round_to_pkcs7_safe_len,
-    stream::{
-        CryptoProvider,
-        microphone::foundation::packet::{
-            FOUNDATION_MAX_MIC_PACKET_SIZE, FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_IV_LEN,
-            FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
-        },
+use moonlight_common_crypto::{
+    SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED, round_to_pkcs7_padded_len,
+};
+use moonlight_common_types::{
+    encryption::SunshineEncryption,
+    error::Error,
+    server::foundation::microphone::{
+        FOUNDATION_MAX_MIC_PACKET_SIZE, FOUNDATION_MIC_HEADER_FLAGS, FOUNDATION_MIC_IV_LEN,
+        FOUNDATION_MIC_MAGIC, FOUNDATION_MIC_PACKET_TYPE_OPUS, FoundationMicHeader,
     },
 };
+use thiserror::Error;
 
 #[cfg(test)]
-#[path = "./payloader_tests.rs"]
-mod payloader_tests;
+#[path = "payloader_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "payloader_tests_encrypted.rs"]
+mod tests_encrypted;
 
 #[derive(Debug, Error)]
 pub enum FoundationMicPayloaderError {
@@ -39,16 +42,23 @@ pub struct FoundationMicPayloaderConfig {
 /// Foundation Extension
 #[derive(Debug)]
 pub struct FoundationMicPayloader {
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     config: FoundationMicPayloaderConfig,
     packets: VecDeque<Bytes>,
     sequence_number: u16,
 }
 
 impl FoundationMicPayloader {
-    pub fn new(config: FoundationMicPayloaderConfig, crypto_backend: CryptoProvider) -> Self {
+    pub fn new_unencrypted(config: FoundationMicPayloaderConfig) -> Self {
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
+    }
+
+    pub fn new(
+        config: FoundationMicPayloaderConfig,
+        crypto_provider: SharedCryptoProvider,
+    ) -> Self {
         Self {
-            crypto_backend,
+            crypto_provider,
             config,
             packets: Default::default(),
             sequence_number: 0,
@@ -57,7 +67,7 @@ impl FoundationMicPayloader {
 
     pub fn push_frame(&mut self, timestamp: Duration, frame: &[u8]) -> Result<(), Error> {
         let safe_len = if self.config.encryption.is_some() {
-            FoundationMicHeader::SIZE + round_to_pkcs7_safe_len(frame.len())
+            FoundationMicHeader::SIZE + round_to_pkcs7_padded_len(frame.len())
         } else {
             FoundationMicHeader::SIZE + frame.len()
         };
@@ -87,7 +97,7 @@ impl FoundationMicPayloader {
                     .to_be_bytes(),
             );
 
-            let len = self.crypto_backend.encrypt_aes_cbc(
+            let len = self.crypto_provider.encrypt_aes_cbc(
                 &aes_key,
                 &iv,
                 frame,

@@ -1,23 +1,18 @@
 //! A sans io rtsp client implementation with moonlight encryption support
 
-use std::{mem::swap, net::SocketAddr, str::Utf8Error, sync::Arc};
+use std::{mem::swap, net::SocketAddr, str::Utf8Error};
 
-use moonlight_common_types::{error::Error, stream::connection::AesKey};
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
+use moonlight_common_types::{
+    encryption::AesKey,
+    error::Error,
+    rtsp::{RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse, packet::RtspEncryptionHeader},
+};
 use thiserror::Error;
 use tracing::{Level, debug, instrument, trace, warn};
 
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        CryptoProvider,
-        rtsp::{
-            encryption::{decrypt_server_rtsp_message_into, encrypt_client_rtsp_message_into},
-            packet::RtspEncryptionHeader,
-            raw::{
-                ParseRtspResponseError, RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse,
-            },
-        },
-    },
+use crate::stream::rtsp::encryption::{
+    decrypt_server_rtsp_message_into, encrypt_client_rtsp_message_into,
 };
 
 #[derive(Debug, Error)]
@@ -28,8 +23,6 @@ pub enum RtspClientError {
     MissingEncryptionKey,
     #[error("rtsp addr: {0}")]
     ParseTarget(#[from] RtspAddrParseError),
-    #[error("failed to parse rtsp response: {0}")]
-    Response(#[from] ParseRtspResponseError),
     #[error("received an incomplete rtsp response")]
     IncompleteResponse,
     #[error("failed to convert bytes into utf8")]
@@ -88,7 +81,7 @@ pub struct RtspClient {
     remote_addr: SocketAddr,
     target: RtspAddr,
     client_version: String,
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     aes_key: Option<AesKey>,
     sequence_number: usize,
     state: State,
@@ -114,18 +107,18 @@ enum State {
 impl RtspClient {
     #[allow(unused)]
     pub fn new_unencrypted(config: RtspClientConfig) -> Self {
-        Self::new(config, Arc::new(DisabledCryptoBackend) as _)
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
     }
 }
 
 /// Sans Io Moonlight Rtsp protocol with encryption support.
 impl RtspClient {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(mut config: RtspClientConfig, crypto_backend: CryptoProvider) -> Self {
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
+    pub fn new(mut config: RtspClientConfig, crypto_provider: SharedCryptoProvider) -> Self {
         Self {
+            crypto_provider,
             remote_addr: config.remote_addr,
             target: config.rtsp_target,
-            crypto_backend,
             aes_key: config.aes_key.take_if(|_| config.rtsp_target.encrypted),
             client_version: config.client_version.to_string(),
             sequence_number: 1,
@@ -186,7 +179,7 @@ impl RtspClient {
                         let mut plaintext = vec![0; receive.len()];
 
                         let len = decrypt_server_rtsp_message_into(
-                            &self.crypto_backend,
+                            &self.crypto_provider,
                             aes_key,
                             &receive,
                             &mut plaintext,
@@ -294,7 +287,7 @@ impl RtspClient {
                     let mut encrypted = vec![0u8; RtspEncryptionHeader::SIZE + plaintext.len()];
 
                     let len = encrypt_client_rtsp_message_into(
-                        &self.crypto_backend,
+                        &self.crypto_provider,
                         aes_key,
                         self.sequence_number,
                         &plaintext,

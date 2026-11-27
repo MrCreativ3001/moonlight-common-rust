@@ -1,12 +1,12 @@
 use std::time::Duration;
 
+use moonlight_common_crypto::SharedCryptoProvider;
 use moonlight_common_types::audio::packet::{
     AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
     RtpAudioHeader,
 };
 use moonlight_common_types::encryption::{AesIv, AesKey, SunshineEncryption};
 
-use crate::crypto::SharedCryptoProvider;
 use crate::stream::audio::payloader::{AudioPayloader, AudioPayloaderConfig};
 
 fn construct_data_packet(rtp_header: RtpAudioHeader, data: &[u8]) -> Vec<u8> {

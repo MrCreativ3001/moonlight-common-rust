@@ -1,33 +1,18 @@
-use std::{
-    net::{Ipv4Addr, SocketAddr, SocketAddrV4},
-    sync::Arc,
-};
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 
 use moonlight_common_types::{
     server::ServerVersion,
-    stream::video::{FrameIndex, ServerFrameType, VideoFormat},
+    video::{FrameIndex, ServerFrameType, VideoFormat},
 };
 use sans_io_time::Instant;
 
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        CryptoProvider,
-        ping::{
-            packet::SunshinePing,
-            sender::{PingSender, PingSenderConfig},
-        },
-        runtime::{Receive, Transmit, UdpStream, drive_sleep, drive_until},
-        soonest,
-        video::{
-            depayloader::{VideoDepayloader, VideoDepayloaderConfig},
-            frame::OwnedVideoFrame,
-            packet::VIDEO_RECV_BUFFERED_PACKETS,
-            payloader::{VideoPayloader, VideoPayloaderConfig},
-            stream::{
-                FULL_FRAME_RECEIVE_TIMEOUT, VideoStream, VideoStreamConfig, VideoStreamEvent,
-            },
-        },
+use crate::stream::{
+    ping::sender::{PingSender, PingSenderConfig},
+    runtime::{Receive, Transmit, UdpStream, drive_sleep, drive_until},
+    video::{
+        depayloader::VideoDepayloaderConfig,
+        payloader::{VideoPayloader, VideoPayloaderConfig},
+        stream::{FULL_FRAME_RECEIVE_TIMEOUT, VideoStream, VideoStreamConfig, VideoStreamEvent},
     },
 };
 
@@ -43,7 +28,7 @@ fn ping_behavior_before_receiving_data() {
     let mut now = Instant::ZERO;
 
     let mut stream_now = now;
-    let mut stream = VideoStream::new(
+    let mut stream = VideoStream::new_unencrypted(
         now,
         VideoStreamConfig {
             addr: ADDR,
@@ -56,7 +41,6 @@ fn ping_behavior_before_receiving_data() {
             fps: 60,
             sunshine_ping: None,
         },
-        Arc::new(DisabledCryptoBackend),
     );
 
     let mut sender = PingSender::new(
@@ -86,7 +70,7 @@ fn ping_behavior_before_receiving_data() {
 fn request_idr_on_loss_and_recover() {
     let mut now = Instant::ZERO;
 
-    let mut stream = VideoStream::new(
+    let mut stream = VideoStream::new_unencrypted(
         now,
         VideoStreamConfig {
             addr: ADDR,
@@ -99,19 +83,15 @@ fn request_idr_on_loss_and_recover() {
             fps: 60,
             sunshine_ping: None,
         },
-        Arc::new(DisabledCryptoBackend),
     );
 
-    let mut payloader = VideoPayloader::new(
-        VideoPayloaderConfig {
-            server_version: sunshine_gen_7_431(),
-            packet_size: 1024,
-            max_data_shards_per_block: 100,
-            fec: None,
-            encryption: None,
-        },
-        Arc::new(DisabledCryptoBackend),
-    );
+    let mut payloader = VideoPayloader::new_unencrypted(VideoPayloaderConfig {
+        server_version: sunshine_gen_7_431(),
+        packet_size: 1024,
+        max_data_shards_per_block: 100,
+        fec: None,
+        encryption: None,
+    });
 
     // send the first packet
     payloader

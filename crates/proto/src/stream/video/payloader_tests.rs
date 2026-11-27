@@ -1,16 +1,21 @@
 use std::array;
 
 use fec_rs::ReedSolomon;
-use moonlight_common_types::{server::ServerVersion, stream::video::ServerFrameType};
+use moonlight_common_types::{
+    server::ServerVersion,
+    video::{
+        ServerFrameType,
+        packet::{
+            RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader, VideoHeader,
+            VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks, fec_percentage_from,
+            video_header_size,
+        },
+    },
+};
 use tracing::info;
 
 use crate::stream::video::{
     depayloader::create_video_reed_solomon,
-    packet::{
-        RtpVideoHeader, VIDEO_FLAG_EXTENSION, VideoFecInfo, VideoFrameHeader, VideoHeader,
-        VideoHeaderExtraFlags, VideoHeaderFlags, VideoMultiFecBlocks, fec_percentage_from,
-        video_header_size,
-    },
     payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
 };
 

@@ -6,26 +6,20 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
     error::Error,
-    stream::video::{FrameIndex, ServerFrameType},
+    ping::packet::SunshinePing,
+    video::{FrameIndex, ServerFrameType, frame::VideoFrame, packet::VIDEO_RECV_BUFFERED_PACKETS},
 };
 use sans_io_time::Instant;
 use tracing::{Level, debug, info, instrument, trace};
 
 use crate::stream::{
-    CryptoProvider,
-    ping::{
-        packet::SunshinePing,
-        sender::{PingSender, PingSenderConfig},
-    },
+    ping::sender::{PingSender, PingSenderConfig},
     runtime::{Receive, Transmit, UdpStream},
     soonest,
-    video::{
-        depayloader::{VideoDepayloader, VideoDepayloaderConfig},
-        frame::OwnedVideoFrame,
-        packet::VIDEO_RECV_BUFFERED_PACKETS,
-    },
+    video::depayloader::{VideoDepayloader, VideoDepayloaderConfig},
 };
 
 #[cfg(test)]
@@ -39,7 +33,7 @@ const IDR_REQUEST_TIMEOUT: Duration = Duration::from_millis(1000);
 
 #[derive(Debug)]
 pub enum VideoStreamEvent {
-    OnFrame(OwnedVideoFrame),
+    OnFrame(VideoFrame),
     SignalIdr,
 }
 
@@ -66,11 +60,19 @@ pub struct VideoStream {
 }
 
 impl VideoStream {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
-    pub fn new(now: Instant, config: VideoStreamConfig, crypto_backend: CryptoProvider) -> Self {
+    pub fn new_unencrypted(now: Instant, config: VideoStreamConfig) -> Self {
+        Self::new(now, config, &CRYPTO_PROVIDER_DISABLED)
+    }
+
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
+    pub fn new(
+        now: Instant,
+        config: VideoStreamConfig,
+        crypto_provider: SharedCryptoProvider,
+    ) -> Self {
         debug!("new video stream");
 
-        let depayloader = VideoDepayloader::new(config.queue, crypto_backend);
+        let depayloader = VideoDepayloader::new(config.queue, crypto_provider);
 
         Self {
             addr: config.addr,

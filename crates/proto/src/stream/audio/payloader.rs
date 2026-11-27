@@ -2,6 +2,9 @@ use std::{array, collections::VecDeque, time::Duration};
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
+use moonlight_common_crypto::{
+    SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED, round_to_pkcs7_padded_len,
+};
 use moonlight_common_types::{
     audio::packet::{
         AudioFecHeader, RTP_AUDIO_HEADER, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC,
@@ -12,10 +15,7 @@ use moonlight_common_types::{
 };
 use thiserror::Error;
 
-use crate::{
-    crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED, round_to_pkcs7_padded_len},
-    stream::audio::create_audio_reed_solomon,
-};
+use crate::stream::audio::create_audio_reed_solomon;
 
 #[cfg(test)]
 #[path = "./payloader_tests.rs"]
@@ -57,7 +57,7 @@ pub struct AudioPayloader {
 
 impl AudioPayloader {
     pub fn new_unencrypted(config: AudioPayloaderConfig) -> Self {
-        Self::new(config, CRYPTO_PROVIDER_DISABLED)
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
     }
 
     pub fn new(config: AudioPayloaderConfig, crypto_provider: SharedCryptoProvider) -> Self {

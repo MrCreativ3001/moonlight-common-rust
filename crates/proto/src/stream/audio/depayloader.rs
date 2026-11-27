@@ -5,6 +5,9 @@ use std::{
 
 use bytes::{Bytes, BytesMut};
 use fec_rs::ReedSolomon;
+use moonlight_common_crypto::{
+    SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED, round_to_pkcs7_padded_len,
+};
 use moonlight_common_types::{audio::AudioFrame, encryption::SunshineEncryption, error::Error};
 use thiserror::Error;
 
@@ -15,13 +18,7 @@ use moonlight_common_types::audio::packet::{
     RTP_AUDIO_TOTAL_SHARDS, RTP_PAYLOAD_TYPE_AUDIO, RTP_PAYLOAD_TYPE_AUDIO_FEC, RtpAudioHeader,
 };
 
-use crate::{
-    crypto::{
-        CryptoProvider, SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED,
-        round_to_pkcs7_padded_len,
-    },
-    stream::audio::create_audio_reed_solomon,
-};
+use crate::stream::audio::create_audio_reed_solomon;
 
 #[cfg(test)]
 #[path = "./depayloader_tests.rs"]
@@ -83,7 +80,7 @@ pub struct AudioDepayloader {
 impl AudioDepayloader {
     #[instrument(level = Level::DEBUG)]
     pub fn new_unencrypted(config: AudioDepayloaderConfig) -> Self {
-        Self::new(config, CRYPTO_PROVIDER_DISABLED)
+        Self::new(config, &CRYPTO_PROVIDER_DISABLED)
     }
 
     #[instrument(level = Level::DEBUG, skip(crypto_provider))]
