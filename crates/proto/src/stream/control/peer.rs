@@ -33,15 +33,14 @@ use crate::stream::{
 #[path = "peer_tests.rs"]
 mod peer_tests;
 
-impl From<PacketKind> for rusty_enet::PacketKind {
-    fn from(value: PacketKind) -> Self {
-        match value {
-            PacketKind::Unreliable => Self::Unreliable { sequenced: false },
-            PacketKind::Sequenced => Self::Unreliable { sequenced: true },
-            PacketKind::AlwaysUnreliable => Self::AlwaysUnreliable { sequenced: false },
-            PacketKind::AlwaysSequenced => Self::AlwaysUnreliable { sequenced: true },
-            PacketKind::Reliable => Self::Reliable,
-        }
+fn into_enet(value: PacketKind) -> rusty_enet::PacketKind {
+    use rusty_enet::PacketKind as EnetPacketKind;
+    match value {
+        PacketKind::Unreliable => EnetPacketKind::Unreliable { sequenced: false },
+        PacketKind::Sequenced => EnetPacketKind::Unreliable { sequenced: true },
+        PacketKind::AlwaysUnreliable => EnetPacketKind::AlwaysUnreliable { sequenced: false },
+        PacketKind::AlwaysSequenced => EnetPacketKind::AlwaysUnreliable { sequenced: true },
+        PacketKind::Reliable => EnetPacketKind::Reliable,
     }
 }
 
@@ -302,7 +301,7 @@ impl ControlHost {
             &unencrypted_buffer[0..len]
         };
 
-        peer.send(channel_id.0, &Packet::new(buffer, kind.into()))
+        peer.send(channel_id.0, &Packet::new(buffer, into_enet(kind)))
             .map_err(|err| {
                 todo!();
                 Error::ENetRequired

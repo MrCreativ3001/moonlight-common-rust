@@ -6,7 +6,6 @@ use moonlight_common_types::{
         packet::{VideoFrameHeader, video_header_size},
     },
 };
-use smallvec::{SmallVec, smallvec};
 use std::{assert_matches, iter, time::Duration};
 use tracing::info;
 
@@ -231,19 +230,20 @@ fn nofec_h264() {
     );
     assert_matches!(
         depayloader.frame(FrameIndex(1)),
-        Some(VideoFrame {
+        Some(
+            VideoFrame {
             metadata: VideoFrameMetadata {
                 frame_type: ServerFrameType::Idr,
                 frame_index: FrameIndex(1),
-                timestamp: Duration::from_millis(0),
+                timestamp,
                 host_processing_latency: None,
                 format: VideoFormat::H264,
                 color_space: ColorSpace::Rec709,
             },
             parsed_frame_type: video::FrameType::Idr,
-            buffers: expected_buffers,
+            buffers,
             ..
-        })
+        }) if timestamp == Duration::from_millis(0) && buffers.to_vec() == expected_buffers
     );
 }
 
@@ -350,15 +350,15 @@ fn nofec_h265() {
             metadata: VideoFrameMetadata {
                 frame_type: ServerFrameType::Idr,
                 frame_index: FrameIndex(1),
-                timestamp: Duration::from_millis(0),
+                timestamp,
                 host_processing_latency: None,
                 format: VideoFormat::H265,
                 color_space: ColorSpace::Rec709,
             },
             parsed_frame_type: video::FrameType::Idr,
-            buffers: expected_buffers,
+            buffers,
             ..
-        })
+        }) if timestamp == Duration::from_millis(0) && buffers.to_vec() == expected_buffers
     );
 }
 

@@ -78,6 +78,7 @@ fn test_serverbound_message_encryption(
     );
 }
 
+#[test]
 fn test_crypto() {
     let crypto_provider = moonlight_common_rustcrypto::CRYPTO_PROVIDER;
 
