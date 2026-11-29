@@ -9,6 +9,8 @@ use moonlight_common_types::encryption::{AesIv, AesKey, SunshineEncryption};
 
 use crate::stream::audio::payloader::{AudioPayloader, AudioPayloaderConfig};
 
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+
 fn construct_data_packet(rtp_header: RtpAudioHeader, data: &[u8]) -> Vec<u8> {
     assert_eq!(rtp_header.packet_type, RTP_PAYLOAD_TYPE_AUDIO);
 
@@ -335,8 +337,7 @@ pub fn nofec_sunshine() {
     assert_eq!(payloader.poll_packet().as_deref(), None);
 }
 
-#[allow(unused)]
-fn nofec_sunshine_encrypted(crypto: SharedCryptoProvider) {
+fn nofec_sunshine_encrypted() {
     let mut payloader = AudioPayloader::new(
         AudioPayloaderConfig {
             fec: true,
@@ -346,7 +347,7 @@ fn nofec_sunshine_encrypted(crypto: SharedCryptoProvider) {
                 aes_iv: SUNSHINE_ENC_IV,
             }),
         },
-        crypto,
+        CRYPTO_PROVIDER,
     );
 
     payloader
@@ -392,21 +393,6 @@ fn nofec_sunshine_encrypted(crypto: SharedCryptoProvider) {
         Some(SUNSHINE_ENC_PACKET6)
     );
     assert_eq!(payloader.poll_packet().as_deref(), None);
-}
-
-#[cfg(feature = "openssl")]
-#[test]
-fn encrypted_sunshine_openssl() {
-    use crate::crypto::openssl::OpenSSLCryptoBackend;
-
-    nofec_sunshine_encrypted(Arc::new(OpenSSLCryptoBackend));
-}
-#[cfg(feature = "rustcrypto")]
-#[test]
-fn encrypted_sunshine_rustcrypto() {
-    use crate::crypto::rustcrypto::RustCryptoBackend;
-
-    nofec_sunshine_encrypted(Arc::new(RustCryptoBackend));
 }
 
 #[allow(unused)]

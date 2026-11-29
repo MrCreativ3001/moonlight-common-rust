@@ -424,13 +424,17 @@ impl VideoPayloader {
                     tag: [0; 16],
                 };
 
-                if let Err(err) = self.crypto_provider.encrypt_aes_gcm(
-                    &encryption.aes_key,
-                    &iv_array,
-                    &packet,
-                    &mut output[EncryptedVideoHeader::SIZE..],
-                    &mut encrypted_header.tag,
-                ) {
+                if let Err(err) = self
+                    .crypto_provider
+                    .aes_128_gcm_provider
+                    .encrypt_aes_128_gcm(
+                        &encryption.aes_key,
+                        &iv_array,
+                        &packet,
+                        &mut output[EncryptedVideoHeader::SIZE..],
+                        &mut encrypted_header.tag,
+                    )
+                {
                     #[allow(clippy::unwrap_used)]
                     let rtp_header = RtpVideoHeader::deserialize(
                         packet[0..RtpVideoHeader::SIZE].as_array().unwrap(),

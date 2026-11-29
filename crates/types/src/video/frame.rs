@@ -72,28 +72,32 @@ pub struct VideoFrame<Buf = Bytes> {
     pub buffers: SmallVec<[VideoFrameBuffer<Buf>; 4]>,
 }
 
-impl<Buf> VideoFrame<Buf> {
+impl VideoFrame {
     pub fn parse_bytes(
         metadata: VideoFrameMetadata,
         timings: VideoFrameTimings,
         buffer: Bytes,
-    ) -> Option<VideoFrame<Bytes>> {
+    ) -> Option<Self> {
         // TODO: optimize this implementation to take advantage of bytes refcounting
 
-        let frame = Self::parse_slice(metadata, timings, &buffer)?;
+        let frame = VideoFrame::parse_slice(metadata, timings, &buffer)?;
         let owned = VideoFrame::<&[u8]>::to_bytes(&frame);
 
         Some(owned)
     }
+}
 
+impl<'a> VideoFrame<&'a [u8]> {
     pub fn parse_slice(
         metadata: VideoFrameMetadata,
         timings: VideoFrameTimings,
-        buffer: &[u8],
-    ) -> Option<VideoFrame<&[u8]>> {
+        buffer: &'a [u8],
+    ) -> Option<Self> {
         Some(parse_frame(metadata, timings, buffer))
     }
+}
 
+impl<Buf> VideoFrame<Buf> {
     pub fn as_slice(&self) -> VideoFrame<&'_ [u8]>
     where
         Buf: AsRef<[u8]>,

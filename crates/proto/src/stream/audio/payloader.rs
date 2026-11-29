@@ -111,7 +111,8 @@ impl AudioPayloader {
             );
 
             self.crypto_provider
-                .encrypt_aes_cbc(&encryption.aes_key, &iv, frame, payload)?
+                .aes_128_cbc_provider
+                .encrypt_aes_128_cbc(&encryption.aes_key, &iv, frame, payload)?
         } else {
             payload[0..self.frame_len].copy_from_slice(frame);
             frame.len()

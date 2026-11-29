@@ -6,7 +6,7 @@ use moonlight_common_types::{
         packet::{VideoFrameHeader, video_header_size},
     },
 };
-use smallvec::smallvec;
+use smallvec::{SmallVec, smallvec};
 use std::{assert_matches, iter, time::Duration};
 use tracing::info;
 
@@ -150,7 +150,7 @@ fn nofec_h264() {
         encryption: None,
     });
 
-    let expected_buffers = smallvec![
+    let expected_buffers = vec![
         VideoFrameBuffer::<&[u8]> {
             buffer_type: BufferType::Sps,
             data: &[0u8, 0, 1, 0x67, 3, 4],
@@ -259,7 +259,7 @@ fn nofec_h265() {
         encryption: None,
     });
 
-    let expected_buffers = smallvec![
+    let expected_buffers = vec![
         VideoFrameBuffer::<&[u8]> {
             buffer_type: BufferType::Vps,
             data: &[0, 0, 1, 0x40, 1, 4, 1, 2, 3, 58, 67],

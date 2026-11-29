@@ -150,12 +150,15 @@ impl AudioDepayloader {
                     BytesMut::zeroed(round_to_pkcs7_padded_len(encrypted_output.buffer.len()));
 
                 // Decrypt
-                let len = match self.crypto_provider.decrypt_aes_cbc(
-                    &aes_key,
-                    &iv,
-                    &encrypted_output.buffer,
-                    &mut unencrypted_buffer,
-                ) {
+                let len = match self
+                    .crypto_provider
+                    .aes_128_cbc_provider
+                    .decrypt_aes_128_cbc(
+                        &aes_key,
+                        &iv,
+                        &encrypted_output.buffer,
+                        &mut unencrypted_buffer,
+                    ) {
                     Ok(value) => value,
                     Err(err) => {
                         warn!(

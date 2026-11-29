@@ -240,7 +240,7 @@ impl VideoDepayloader {
                 receive_time: Duration::ZERO,
                 enqueue_time: Duration::ZERO,
             },
-            full_frame,
+            full_frame.slice(data_range),
         ) else {
             warn!(metadata = ?metadata, "failed to parse frame");
             return None;
@@ -655,13 +655,16 @@ impl VideoDepayloader {
                     .unwrap(),
             );
 
-            match self.crypto_provider.decrypt_aes_gcm(
-                aes_key,
-                &encryption_header.iv,
-                &packet[EncryptedVideoHeader::SIZE..],
-                &encryption_header.tag,
-                &mut self.decrypt_buffer,
-            ) {
+            match self
+                .crypto_provider
+                .aes_128_gcm_provider
+                .decrypt_aes_128_gcm(
+                    aes_key,
+                    &encryption_header.iv,
+                    &packet[EncryptedVideoHeader::SIZE..],
+                    &encryption_header.tag,
+                    &mut self.decrypt_buffer,
+                ) {
                 Ok(_) => {}
                 Err(err) => {
                     warn!(encryption_header = ?encryption_header, err = %err, "failed to decrypt packet");

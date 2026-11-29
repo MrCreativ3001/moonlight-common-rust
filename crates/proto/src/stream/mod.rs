@@ -496,7 +496,7 @@ impl MoonlightStreamSetup {
                                     fps: self.client_settings.fps,
                                     sunshine_ping: video_setup.sunshine_ping.clone(),
                                 },
-                                self.crypto_provider.clone(),
+                                self.crypto_provider,
                             );
 
                             self.state = State::RtspSetupVideoReceive {
@@ -636,7 +636,7 @@ impl MoonlightStreamSetup {
                                         .apollo_permissions
                                         .clone(),
                                 },
-                                self.crypto_provider.clone(),
+                                self.crypto_provider,
                             )
                             .expect("failed to create control stream");
 

@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use bytes::Bytes;
-use moonlight_common_crypto::disabled::CRYPTO_PROVIDER_DISABLED;
 use moonlight_common_types::audio::AudioFrame;
 
 use crate::stream::audio::{
@@ -17,14 +16,11 @@ fn nofec() {
     let fourth_data = &[12, 13, 14, 15];
 
     // Create Payloader
-    let mut payloader = AudioPayloader::new(
-        AudioPayloaderConfig {
-            encryption: None,
-            fec: false,
-            frame_len: 4,
-        },
-        CRYPTO_PROVIDER_DISABLED,
-    );
+    let mut payloader = AudioPayloader::new_unencrypted(AudioPayloaderConfig {
+        encryption: None,
+        fec: false,
+        frame_len: 4,
+    });
     payloader
         .push_frame(Duration::from_millis(0), first_data)
         .unwrap();

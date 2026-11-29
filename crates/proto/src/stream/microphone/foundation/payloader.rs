@@ -97,12 +97,15 @@ impl FoundationMicPayloader {
                     .to_be_bytes(),
             );
 
-            let len = self.crypto_provider.encrypt_aes_cbc(
-                &aes_key,
-                &iv,
-                frame,
-                &mut packet[FoundationMicHeader::SIZE..],
-            )?;
+            let len = self
+                .crypto_provider
+                .aes_128_cbc_provider
+                .encrypt_aes_128_cbc(
+                    &aes_key,
+                    &iv,
+                    frame,
+                    &mut packet[FoundationMicHeader::SIZE..],
+                )?;
             packet.truncate(FoundationMicHeader::SIZE + len);
 
             // Check bounds

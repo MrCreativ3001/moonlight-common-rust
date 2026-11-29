@@ -145,7 +145,7 @@ fn request_idr_on_loss_and_recover() {
     assert!(
         events
             .iter()
-            .any(|event| matches!(event, VideoStreamEvent::OnFrame(frame) if frame.metadata().frame_index == FrameIndex(5))),
+            .any(|event| matches!(event, VideoStreamEvent::OnFrame(frame) if frame.metadata.frame_index == FrameIndex(5))),
         "no frame: {events:?}"
     );
 }
