@@ -6,7 +6,10 @@ use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DI
 use moonlight_common_types::{
     encryption::AesKey,
     error::Error,
-    rtsp::{RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse, packet::RtspEncryptionHeader},
+    rtsp::{
+        ParseRtspError, RtspAddr, RtspAddrParseError, RtspRequest, RtspResponse,
+        packet::RtspEncryptionHeader,
+    },
 };
 use thiserror::Error;
 use tracing::{Level, debug, instrument, trace, warn};
@@ -23,6 +26,8 @@ pub enum RtspClientError {
     MissingEncryptionKey,
     #[error("rtsp addr: {0}")]
     ParseTarget(#[from] RtspAddrParseError),
+    #[error("failed to parse rtsp response: {0}")]
+    ParseResponse(#[from] ParseRtspError),
     #[error("received an incomplete rtsp response")]
     IncompleteResponse,
     #[error("failed to convert bytes into utf8")]
@@ -196,7 +201,8 @@ impl RtspClient {
                     debug!(plaintext = ?text,"received raw rtsp response");
 
                     // This response doesn't contain the body yet
-                    let (header_len, mut response) = RtspResponse::try_parse_header(text)?
+                    let (header_len, mut response) = RtspResponse::try_parse_header(text)
+                        .map_err(|err| Error::Other(RtspClientError::from(err).into()))?
                         .ok_or::<Error>(RtspClientError::IncompleteResponse.into())?;
 
                     // check if sequence number matches

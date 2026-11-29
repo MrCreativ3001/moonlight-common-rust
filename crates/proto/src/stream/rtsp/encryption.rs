@@ -134,7 +134,7 @@ pub fn decrypt_client_rtsp_message_into(
 
 #[allow(unused)]
 pub fn encrypt_server_rtsp_message_into(
-    crypto_backend: &CryptoProvider,
+    crypto_provider: &CryptoProvider,
     aes_key: AesKey,
     sequence_number: usize,
     message: &[u8],
@@ -159,7 +159,7 @@ pub fn encrypt_server_rtsp_message_into(
         tag: [0; 16],
     };
 
-    crypto_backend.encrypt_aes_gcm(
+    crypto_provider.aes_128_gcm_provider.encrypt_aes_128_gcm(
         &aes_key,
         &iv,
         message,
