@@ -434,7 +434,7 @@ impl ClientPairing {
                 self.crypto_provider
                     .aes_128_provider
                     .encrypt_aes_128_in_place(&self.aes_key, &mut challenge)?;
-                let encrypted_challenge = challenge;
+                let encrypted_challenge = challenge.as_slice();
 
                 self.state = Some(State::RecvPhase2 {
                     challenge,

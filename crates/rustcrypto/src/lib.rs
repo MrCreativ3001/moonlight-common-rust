@@ -3,12 +3,12 @@ use std::sync::Arc;
 use tracing::debug;
 
 use aes::{
-    Aes128,
+    Aes128, Block,
     cipher::{
         BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyIvInit,
         block_padding::Pkcs7,
         consts::{U12, U16},
-        inout::{InOutBuf, InOutBufReserved},
+        inout::{InOut, InOutBuf, InOutBufReserved},
     },
 };
 use aes_gcm::{AeadInPlace, AesGcm, KeyInit};
@@ -65,7 +65,10 @@ impl Aes128Provider for Aes128Impl {
         }
 
         let cipher = Aes128::new(key.into());
-        cipher.encrypt_blocks_inout(InOutBuf::from_mut(data.into()));
+
+        for block in data.as_chunks_mut::<16>().0 {
+            cipher.encrypt_block(block.into());
+        }
 
         Ok(())
     }
@@ -78,7 +81,10 @@ impl Aes128Provider for Aes128Impl {
         }
 
         let cipher = Aes128::new(key.into());
-        cipher.decrypt_blocks_inout(InOutBuf::from_mut(data.into()));
+
+        for block in data.as_chunks_mut::<16>().0 {
+            cipher.decrypt_block(block.into());
+        }
 
         Ok(())
     }
