@@ -6,26 +6,26 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
+    control::{
+        ControlPacketNotSupported, EstimatedRttInfo, PacketSendError,
+        packet::{
+            ControlPacket, ControlPacketConfig, EnetChannel, PERIODIC_PING_INTERVAL,
+            PERIODIC_PING_VERSION,
+        },
+    },
+    encryption::AesKey,
     error::Error,
     server::{ServerVersion, apollo::ApolloPermissions},
-    stream::{
-        connection::AesKey,
-        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
-    },
 };
 use sans_io_time::Instant;
 
 use tracing::{Level, debug, info, instrument, trace, warn};
 
 use crate::stream::{
-    CryptoProvider,
     control::{
         input_batcher::{ClientInputEvent, InputBatcher},
-        packet::{
-            ControlPacket, ControlPacketConfig, EnetChannel, PERIODIC_PING_INTERVAL,
-            PERIODIC_PING_VERSION,
-        },
         peer::{
             ControlConnectConfig, ControlEncryptionMethod, ControlHost, ControlHostConfig,
             ControlHostEvent, ControlPeerConfig, ControlPeerId, ControlPeerRole,
@@ -80,11 +80,15 @@ pub struct ControlStream {
 }
 
 impl ControlStream {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
+    pub fn new_unencrypted(now: Instant, config: ControlStreamConfig) -> Result<Self, Error> {
+        Self::new(now, config, &CRYPTO_PROVIDER_DISABLED)
+    }
+
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
     pub fn new(
         now: Instant,
         config: ControlStreamConfig,
-        crypto_backend: CryptoProvider,
+        crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         debug!("new control stream");
 
@@ -103,7 +107,7 @@ impl ControlStream {
                 peer_count: 1,
                 peer_channel_count: EnetChannel::CHANNEL_COUNT,
             },
-            crypto_backend,
+            crypto_provider,
         )
         .unwrap();
 

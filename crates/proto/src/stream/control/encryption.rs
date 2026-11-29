@@ -1,17 +1,16 @@
-use moonlight_common_types::{error::Error, stream::connection::AesKey};
+use moonlight_common_crypto::CryptoProvider;
+use moonlight_common_types::{
+    control::packet::{
+        ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH, ENCRYPTED_CONTROL_PACKET_TYPE,
+        EncryptedControlHeader,
+    },
+    encryption::AesKey,
+    error::Error,
+};
 use thiserror::Error;
 use tracing::warn;
 
-use crate::{
-    crypto::CryptoBackend,
-    stream::control::{
-        packet::{
-            ENCRYPTED_CONTROL_PACKET_AES_GCM_TAG_LENGTH, ENCRYPTED_CONTROL_PACKET_TYPE,
-            EncryptedControlHeader,
-        },
-        peer::ControlEncryptionMethod,
-    },
-};
+use crate::stream::control::peer::ControlEncryptionMethod;
 
 #[cfg(test)]
 #[path = "encryption_tests.rs"]
@@ -37,17 +36,14 @@ impl From<ControlEncryptionError> for Error {
     }
 }
 
-fn encrypt_control_packet_into<Crypto>(
-    crypto: &Crypto,
+fn encrypt_control_packet_into(
+    crypto_provider: &CryptoProvider,
     aes_key: AesKey,
     sequence_number: u32,
     iv: &[u8],
     unencrypted_packet: &[u8],
     encrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     let mut header = EncryptedControlHeader {
         ty: ENCRYPTED_CONTROL_PACKET_TYPE,
         sequence_number,
@@ -55,7 +51,7 @@ where
         tag: [0; _],
     };
 
-    crypto.encrypt_aes_gcm(
+    crypto_provider.aes_128_gcm_provider.encrypt_aes_128_gcm(
         &aes_key,
         iv,
         unencrypted_packet,
@@ -75,17 +71,14 @@ where
     Ok(EncryptedControlHeader::SIZE + unencrypted_packet.len())
 }
 
-fn decrypt_control_packet_into<Crypto>(
-    crypto: &Crypto,
+fn decrypt_control_packet_into(
+    crypto_provider: &CryptoProvider,
     aes_key: AesKey,
     // u32 = sequence_number
     generate_iv: impl FnOnce(u32, &mut [u8; 16]) -> usize,
     encrypted_packet: &[u8],
     unencrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     if encrypted_packet.len() < EncryptedControlHeader::SIZE {
         warn!(packet = ?encrypted_packet, required_len = ?EncryptedControlHeader::SIZE, "dropping packet that is smaller than the encrypted control header");
         return Err(ControlEncryptionError::PacketTooSmall.into());
@@ -123,7 +116,7 @@ where
     let mut iv = [0; _];
     let iv_len = generate_iv(encrypted_header.sequence_number, &mut iv);
 
-    crypto.decrypt_aes_gcm(
+    crypto_provider.aes_128_gcm_provider.decrypt_aes_128_gcm(
         &aes_key,
         &iv[0..iv_len],
         encrypted_payload,
@@ -135,22 +128,19 @@ where
 }
 
 /// The caller must ensure that encrypted_packet is big enough.
-pub fn encrypt_clientbound_control_packet_into<Crypto>(
-    crypto: &Crypto,
+pub fn encrypt_clientbound_control_packet_into(
+    crypto_provider: &CryptoProvider,
     encryption_method: ControlEncryptionMethod,
     aes_key: AesKey,
     sequence_number: u32,
     unencrypted_packet: &[u8],
     encrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     let mut iv = [0; _];
     let iv_len = generate_iv(encryption_method, true, sequence_number, &mut iv);
 
     encrypt_control_packet_into(
-        crypto,
+        crypto_provider,
         aes_key,
         sequence_number,
         &iv[0..iv_len],
@@ -164,18 +154,15 @@ where
 /// References:
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L1219-L1253
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L593-L663
-pub fn decrypt_clientbound_control_packet_into<Crypto>(
-    crypto: &Crypto,
+pub fn decrypt_clientbound_control_packet_into(
+    crypto_provider: &CryptoProvider,
     encryption_method: ControlEncryptionMethod,
     aes_key: AesKey,
     encrypted_packet: &[u8],
     unencrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     decrypt_control_packet_into(
-        crypto,
+        crypto_provider,
         aes_key,
         |sequence_number, iv| generate_iv(encryption_method, true, sequence_number, iv),
         encrypted_packet,
@@ -188,22 +175,19 @@ where
 /// References:
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L703-L740
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L548-L591
-pub fn encrypt_serverbound_control_packet_into<Crypto>(
-    crypto: &Crypto,
+pub fn encrypt_serverbound_control_packet_into(
+    crypto_provider: &CryptoProvider,
     encryption_method: ControlEncryptionMethod,
     aes_key: AesKey,
     sequence_number: u32,
     unencrypted_packet: &[u8],
     encrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     let mut iv = [0; _];
     let iv_len = generate_iv(encryption_method, false, sequence_number, &mut iv);
 
     encrypt_control_packet_into(
-        crypto,
+        crypto_provider,
         aes_key,
         sequence_number,
         &iv[0..iv_len],
@@ -217,18 +201,15 @@ where
 /// References:
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L1219-L1253
 /// - https://github.com/moonlight-stream/moonlight-common-c/blob/62687809b1f7410c3db4be2527503a54ae408d70/src/ControlStream.c#L593-L663
-pub fn decrypt_serverbound_control_packet_into<Crypto>(
-    crypto: &Crypto,
+pub fn decrypt_serverbound_control_packet_into(
+    crypto_provider: &CryptoProvider,
     encryption_method: ControlEncryptionMethod,
     aes_key: AesKey,
     encrypted_packet: &[u8],
     unencrypted_packet: &mut [u8],
-) -> Result<usize, Error>
-where
-    Crypto: CryptoBackend,
-{
+) -> Result<usize, Error> {
     decrypt_control_packet_into(
-        crypto,
+        crypto_provider,
         aes_key,
         |sequence_number, iv| generate_iv(encryption_method, false, sequence_number, iv),
         encrypted_packet,

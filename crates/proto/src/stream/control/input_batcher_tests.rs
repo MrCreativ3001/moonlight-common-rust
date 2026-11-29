@@ -1,12 +1,9 @@
-use moonlight_common_types::stream::control::{
+use moonlight_common_types::control::{
     ActiveGamepads, ControllerButtons, ControllerCapabilities, ControllerType, KeyAction, KeyCode,
-    KeyFlags, KeyModifiers, MouseButton, MouseButtonAction,
+    KeyFlags, KeyModifiers, MouseButton, MouseButtonAction, packet::ControlPacket,
 };
 
-use crate::stream::control::{
-    input_batcher::{ClientInputEvent, InputBatcher},
-    packet::ControlPacket,
-};
+use crate::stream::control::input_batcher::{ClientInputEvent, InputBatcher};
 
 #[test]
 fn mouse_relative() {

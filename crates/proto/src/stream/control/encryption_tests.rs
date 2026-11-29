@@ -1,16 +1,16 @@
-use moonlight_common_types::stream::connection::{AesIv, AesKey};
+use moonlight_common_crypto::SharedCryptoProvider;
+use moonlight_common_types::encryption::{AesIv, AesKey};
 
-use crate::{
-    crypto::CryptoBackend,
-    stream::control::{
-        encryption::{
-            decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
-            encrypt_clientbound_control_packet_into, encrypt_serverbound_control_packet_into,
-            generate_iv,
-        },
-        peer::ControlEncryptionMethod,
+use crate::stream::control::{
+    encryption::{
+        decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
+        encrypt_clientbound_control_packet_into, encrypt_serverbound_control_packet_into,
+        generate_iv,
     },
+    peer::ControlEncryptionMethod,
 };
+
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
 
 fn test_iv_result(
     method: ControlEncryptionMethod,
@@ -80,11 +80,7 @@ fn iv() {
     );
 }
 
-#[allow(unused)]
-fn test_clientbound_packet<Crypto>(crypto: Crypto)
-where
-    Crypto: CryptoBackend,
-{
+fn test_clientbound_packet() {
     let aes_key = AesKey([
         198, 75, 90, 29, 86, 98, 60, 149, 58, 169, 236, 53, 216, 185, 60, 152,
     ]);
@@ -106,7 +102,7 @@ where
     // Encrypt test
     let mut encrypted_packet = vec![0; 1000];
     let encrypted_len = encrypt_clientbound_control_packet_into(
-        &crypto,
+        CRYPTO_PROVIDER,
         ControlEncryptionMethod::Sunshine,
         aes_key,
         sequence_number,
@@ -122,7 +118,7 @@ where
     // Decrypt test
     let mut decrypted_packet = vec![0; 1000];
     let decrypted_len = decrypt_clientbound_control_packet_into(
-        &crypto,
+        CRYPTO_PROVIDER,
         ControlEncryptionMethod::Sunshine,
         aes_key,
         &expected_encrypted_packet,
@@ -135,27 +131,7 @@ where
     );
 }
 
-#[cfg(feature = "openssl")]
-#[test]
-fn clientbound_packet_sunshine_openssl() {
-    use crate::crypto::openssl::OpenSSLCryptoBackend;
-
-    test_clientbound_packet(OpenSSLCryptoBackend);
-}
-
-#[cfg(feature = "rustcrypto")]
-#[test]
-fn clientbound_packet_sunshine_rustcrypto() {
-    use crate::crypto::rustcrypto::RustCryptoBackend;
-
-    test_clientbound_packet(RustCryptoBackend);
-}
-
-#[allow(unused)]
-fn test_serverbound_packet<Crypto>(crypto: Crypto)
-where
-    Crypto: CryptoBackend,
-{
+fn test_serverbound_packet() {
     let aes_key = AesKey([
         198, 75, 90, 29, 86, 98, 60, 149, 58, 169, 236, 53, 216, 185, 60, 152,
     ]);
@@ -173,7 +149,7 @@ where
     // Encrypt test
     let mut encrypted_packet = vec![0; 1000];
     let encrypted_len = encrypt_serverbound_control_packet_into(
-        &crypto,
+        CRYPTO_PROVIDER,
         ControlEncryptionMethod::Sunshine,
         aes_key,
         sequence_number,
@@ -189,7 +165,7 @@ where
     // Decrypt test
     let mut decrypted_packet = vec![0; 1000];
     let decrypted_len = decrypt_serverbound_control_packet_into(
-        &crypto,
+        CRYPTO_PROVIDER,
         ControlEncryptionMethod::Sunshine,
         aes_key,
         &expected_encrypted_packet,
@@ -200,20 +176,4 @@ where
         decrypted_packet[0..decrypted_len],
         expected_unencrypted_packet
     );
-}
-
-#[cfg(feature = "openssl")]
-#[test]
-fn serverbound_packet_sunshine_openssl() {
-    use crate::crypto::openssl::OpenSSLCryptoBackend;
-
-    test_serverbound_packet(OpenSSLCryptoBackend);
-}
-
-#[cfg(feature = "rustcrypto")]
-#[test]
-fn serverbound_packet_sunshine_rustcrypto() {
-    use crate::crypto::rustcrypto::RustCryptoBackend;
-
-    test_serverbound_packet(RustCryptoBackend);
 }

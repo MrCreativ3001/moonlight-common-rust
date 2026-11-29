@@ -1,22 +1,20 @@
-use std::{net::SocketAddr, sync::Arc, time::Duration};
+use std::{net::SocketAddr, time::Duration};
 
-use moonlight_common_types::server::ServerVersion;
+use moonlight_common_types::{
+    control::packet::{ControlPacket, ControlPacketConfig, EnetChannel, TerminationReason},
+    server::ServerVersion,
+};
 use sans_io_time::Instant;
 use tracing::{debug, info};
 
-use crate::{
-    crypto::disabled::DisabledCryptoBackend,
-    stream::{
-        control::{
-            packet::{ControlPacket, ControlPacketConfig, EnetChannel, TerminationReason},
-            peer::{
-                ControlHost, ControlHostConfig, ControlHostEvent, ControlPeerConfig,
-                ControlPeerRole,
-            },
-            stream::{ControlStream, ControlStreamConfig, ControlStreamEvent},
+use crate::stream::{
+    control::{
+        peer::{
+            ControlHost, ControlHostConfig, ControlHostEvent, ControlPeerConfig, ControlPeerRole,
         },
-        runtime::{Receive, UdpStream},
+        stream::{ControlStream, ControlStreamConfig, ControlStreamEvent},
     },
+    runtime::{Receive, UdpStream},
 };
 
 fn transfer<S, D>(peer_a: (SocketAddr, &mut S), peer_b: (SocketAddr, &mut D), now: Instant)
@@ -68,7 +66,7 @@ fn termination_remains_available_until_delivered() {
     let mut now = Instant::ZERO;
 
     // Create Client
-    let mut client = ControlStream::new(
+    let mut client = ControlStream::new_unencrypted(
         now,
         ControlStreamConfig {
             server_version: version,
@@ -77,18 +75,16 @@ fn termination_remains_available_until_delivered() {
             encryption,
             apollo_permissions: None,
         },
-        Arc::new(DisabledCryptoBackend),
     )
     .unwrap();
 
     // Create Server
-    let mut server = ControlHost::new(
+    let mut server = ControlHost::new_unencrypted(
         now,
         ControlHostConfig {
             peer_count: 1,
             peer_channel_count: EnetChannel::CHANNEL_COUNT,
         },
-        Arc::new(DisabledCryptoBackend),
     )
     .unwrap();
 

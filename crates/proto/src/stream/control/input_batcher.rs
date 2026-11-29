@@ -1,15 +1,13 @@
 use std::collections::HashSet;
 
 use moonlight_common_internal::bindings::{LI_ROT_UNKNOWN, LI_TILT_UNKNOWN};
-use moonlight_common_types::stream::control::{
+use moonlight_common_types::control::{
     ActiveGamepads, CompactKeyStates, ControllerButtons, ControllerCapabilities, ControllerType,
     KeyAction, KeyCode, KeyFlags, KeyModifiers, MouseButton, MouseButtonAction, PenButtons,
-    ToolType, TouchEventType,
+    ToolType, TouchEventType, packet::ControlPacket,
 };
 use smallvec::SmallVec;
 use tracing::{debug, trace, warn};
-
-use crate::stream::control::packet::ControlPacket;
 
 #[cfg(test)]
 #[path = "./input_batcher_tests.rs"]

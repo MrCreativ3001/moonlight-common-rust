@@ -4,28 +4,26 @@ use std::{
     time::Duration,
 };
 
+use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_types::{
-    error::Error,
-    stream::{
-        connection::AesKey,
-        control::{ControlPacketNotSupported, EstimatedRttInfo, PacketSendError},
+    control::{
+        ControlPacketNotSupported, EstimatedRttInfo, PacketSendError,
+        packet::{
+            ControlPacket, ControlPacketConfig, EncryptedControlHeader, EnetChannel,
+            PacketDirection, PacketKind,
+        },
     },
+    encryption::AesKey,
+    error::Error,
 };
 use rusty_enet::{Packet, PeerID, PeerState};
 use sans_io_time::Instant;
 use tracing::{Level, debug, instrument, trace, warn};
 
 use crate::stream::{
-    CryptoProvider,
-    control::{
-        encryption::{
-            decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
-            encrypt_clientbound_control_packet_into, encrypt_serverbound_control_packet_into,
-        },
-        packet::{
-            ControlPacket, ControlPacketConfig, EncryptedControlHeader, EnetChannel,
-            PacketDirection,
-        },
+    control::encryption::{
+        decrypt_clientbound_control_packet_into, decrypt_serverbound_control_packet_into,
+        encrypt_clientbound_control_packet_into, encrypt_serverbound_control_packet_into,
     },
     enet::{EnetConfig, EnetEvent, EnetHost},
     runtime::{Receive, Transmit, UdpStream},
@@ -144,21 +142,25 @@ struct PeerData {
 }
 
 pub struct ControlHost {
-    crypto_backend: CryptoProvider,
+    crypto_provider: SharedCryptoProvider,
     peer_data: HashMap<ControlPeerId, PeerData>,
     host: EnetHost,
     events: VecDeque<ControlHostEvent>,
 }
 
 impl ControlHost {
-    #[instrument(level = Level::DEBUG, skip(crypto_backend))]
+    pub fn new_unencrypted(now: Instant, config: ControlHostConfig) -> Result<Self, Error> {
+        Self::new(now, config, &CRYPTO_PROVIDER_DISABLED)
+    }
+
+    #[instrument(level = Level::DEBUG, skip(crypto_provider))]
     pub fn new(
         now: Instant,
         config: ControlHostConfig,
-        crypto_backend: CryptoProvider,
+        crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         Ok(Self {
-            crypto_backend,
+            crypto_provider,
             peer_data: Default::default(),
             host: EnetHost::new(
                 now,
@@ -275,7 +277,7 @@ impl ControlHost {
         let buffer = if let Some((method, aes_key)) = data.config.encryption {
             let encrypted_len = match data.config.role {
                 ControlPeerRole::Client => encrypt_serverbound_control_packet_into(
-                    &self.crypto_backend,
+                    &self.crypto_provider,
                     method,
                     aes_key,
                     data.send_sequence_number,
@@ -283,7 +285,7 @@ impl ControlHost {
                     &mut encrypted_buffer,
                 )?,
                 ControlPeerRole::Server => encrypt_clientbound_control_packet_into(
-                    &self.crypto_backend,
+                    &self.crypto_provider,
                     method,
                     aes_key,
                     data.send_sequence_number,
@@ -393,14 +395,14 @@ impl ControlHost {
                     let buffer = if let Some((method, aes_key)) = peer_data.config.encryption {
                         let unencrypted_result = match peer_data.config.role {
                             ControlPeerRole::Client => decrypt_clientbound_control_packet_into(
-                                &self.crypto_backend,
+                                &self.crypto_provider,
                                 method,
                                 aes_key,
                                 &data,
                                 &mut unencrypted_buffer,
                             ),
                             ControlPeerRole::Server => decrypt_serverbound_control_packet_into(
-                                &self.crypto_backend,
+                                &self.crypto_provider,
                                 method,
                                 aes_key,
                                 &data,
