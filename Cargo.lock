@@ -1098,6 +1098,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonlight-common-tokio"
+version = "0.1.0"
+dependencies = [
+ "moonlight-common-proto",
+ "moonlight-common-types",
+ "pin-project-lite",
+ "socket2",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "moonlight-common-types"
 version = "0.1.0"
 dependencies = [
@@ -1111,6 +1123,7 @@ dependencies = [
  "num-traits",
  "pem",
  "roxmltree",
+ "sans-io-time",
  "serde",
  "smallvec",
  "thiserror",

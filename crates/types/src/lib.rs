@@ -19,3 +19,5 @@ pub mod video;
 pub mod server;
 
 pub mod error;
+
+pub type Instant = sans_io_time::Instant;

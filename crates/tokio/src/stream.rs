@@ -1,4 +1,24 @@
-use sans_io_time::Instant as SansInstant;
+use moonlight_common_proto::{
+    SharedCryptoProvider,
+    stream::{
+        DEFAULT_RTSP_PORT, MoonlightStreamInput, MoonlightStreamSetup, MoonlightStreamSetupOutput,
+        audio::stream::{AudioStream, AudioStreamEvent},
+        control::{
+            input_batcher::ClientInputEvent,
+            stream::{ControlStream, ControlStreamEvent},
+        },
+        microphone::foundation::FoundationMicStream,
+        video::stream::{VideoStream, VideoStreamEvent},
+    },
+};
+use moonlight_common_types::{
+    Instant as SansInstant,
+    audio::OpusMultistreamConfig,
+    connection::{HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings},
+    control::{EstimatedRttInfo, packet::ControlPacket},
+    error::Error,
+    video::{VideoCapabilities, VideoSetup},
+};
 use std::{future::pending, io, pin::pin, time::Duration};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -9,33 +29,7 @@ use tokio::{
 };
 use tracing::{Level, debug, info, instrument, warn};
 
-use crate::{
-    error::Error,
-    stream::{
-        HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
-        audio::OpusMultistreamConfig,
-        control::EstimatedRttInfo,
-        proto::{
-            DEFAULT_RTSP_PORT, DynCryptoBackend, MoonlightStreamInput, MoonlightStreamSetup,
-            MoonlightStreamSetupOutput,
-            audio::stream::{AudioStream, AudioStreamEvent},
-            control::{
-                input_batcher::ClientInputEvent,
-                packet::ControlPacket,
-                stream::{ControlStream, ControlStreamEvent},
-            },
-            microphone::foundation::FoundationMicStream,
-            video::stream::{VideoStream, VideoStreamEvent},
-        },
-        tokio::driver::StreamDriver,
-        video::{VideoCapabilities, VideoSetup},
-    },
-};
-
-mod driver;
-
-#[cfg(test)]
-mod tests;
+use crate::driver::StreamDriver;
 
 #[derive(Debug)]
 #[non_exhaustive]
@@ -76,7 +70,7 @@ impl MoonlightStream {
     pub async fn connect(
         mut config: MoonlightStreamConfig,
         settings: MoonlightStreamSettings,
-        crypto_backend: DynCryptoBackend,
+        crypto_provider: SharedCryptoProvider,
         video_capabilities: VideoCapabilities,
     ) -> Result<Self, Error> {
         debug!(config = ?config, settings = ?settings, video_capabilities = ?video_capabilities, "stream connect");
@@ -101,7 +95,7 @@ impl MoonlightStream {
             SansInstant::from_std(base_time.into_std()),
             config,
             settings,
-            crypto_backend,
+            crypto_provider,
             video_capabilities,
         )?;
 

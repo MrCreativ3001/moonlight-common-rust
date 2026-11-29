@@ -1,17 +1,14 @@
 use std::{collections::VecDeque, net::SocketAddr, time::Duration};
 
-use sans_io_time::Instant as SansInstant;
+use moonlight_common_proto::stream::runtime::{Receive, Transmit, UdpStream};
+use moonlight_common_types::{Instant as SansInstant, error::Error};
 use tokio::{
     net::UdpSocket,
     select, spawn,
     time::{Instant, sleep, timeout},
 };
 
-use super::StreamDriver;
-use crate::{
-    error::Error,
-    stream::proto::runtime::{Receive, Transmit, UdpStream},
-};
+use crate::driver::StreamDriver;
 
 #[derive(Debug, PartialEq)]
 enum TestEvent {

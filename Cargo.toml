@@ -8,7 +8,7 @@ members = [
     "crates/proto",
     "crates/moonlight-common-sys",
     "crates/crypto",
-    "crates/rustcrypto",
+    "crates/rustcrypto", "crates/tokio",
     #"bindings",
     #"bindings/uniffi-bindgen",
 ]
