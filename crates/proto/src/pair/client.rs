@@ -428,13 +428,13 @@ impl ClientPairing {
                 ))
             }
             State::SendPhase2 {
-                mut challenge,
+                challenge,
                 server_certificate,
             } => {
+                let mut encrypted_challenge: [u8; _] = challenge;
                 self.crypto_provider
                     .aes_128_provider
-                    .encrypt_aes_128_in_place(&self.aes_key, &mut challenge)?;
-                let encrypted_challenge = challenge.as_slice();
+                    .encrypt_aes_128_in_place(&self.aes_key, &mut encrypted_challenge)?;
 
                 self.state = Some(State::RecvPhase2 {
                     challenge,
