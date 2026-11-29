@@ -17,6 +17,7 @@ pub type SharedCryptoProvider = &'static CryptoProvider;
 
 #[derive(Debug, Clone, Copy)]
 pub struct CryptoProvider {
+    pub aes_128_provider: &'static dyn Aes128Provider,
     pub aes_128_gcm_provider: &'static dyn Aes128GcmProvider,
     pub aes_128_cbc_provider: &'static dyn Aes128CbcProvider,
     pub sha1_provider: &'static dyn Sha1Provider,
@@ -28,6 +29,23 @@ pub struct CryptoProvider {
 
 pub trait CryptoSafe: Sync + Send + Debug {}
 impl<T> CryptoSafe for T where T: Sync + Send + Debug {}
+
+pub trait Aes128Provider: CryptoSafe {
+    fn encrypt_aes_128_in_place(&self, key: &[u8], data: &mut [u8]) -> Result<(), Error>;
+    fn decrypt_aes_128_in_place(&self, key: &[u8], data: &mut [u8]) -> Result<(), Error>;
+
+    fn encrypt_aes_128(&self, key: &[u8], input: &[u8], output: &mut [u8]) -> Result<(), Error> {
+        output[0..input.len()].copy_from_slice(input);
+
+        self.encrypt_aes_128_in_place(key, &mut output[0..input.len()])
+    }
+
+    fn decrypt_aes_128(&self, key: &[u8], input: &[u8], output: &mut [u8]) -> Result<(), Error> {
+        output[0..input.len()].copy_from_slice(input);
+
+        self.decrypt_aes_128_in_place(key, &mut output[0..input.len()])
+    }
+}
 
 pub trait Aes128GcmProvider: CryptoSafe {
     fn encrypt_aes_128_gcm_in_place(
@@ -143,6 +161,7 @@ pub trait Sha256Provider: CryptoSafe {
 }
 
 /// A DER-encoded X.509 certificate.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Certificate<Buf = Bytes> {
     pub der: Buf,
 }
@@ -163,42 +182,78 @@ impl TryFrom<Pem> for Certificate {
     }
 }
 
-impl<Buf, T> AsRef<T> for Certificate<Buf>
+impl<Buf> From<Certificate<Buf>> for Pem
 where
-    Buf: AsRef<T>,
+    Buf: Into<Vec<u8>>,
 {
-    fn as_ref(&self) -> &T {
-        self.der.as_ref()
+    fn from(value: Certificate<Buf>) -> Self {
+        Self::new("CERTIFICATE", value.der)
+    }
+}
+
+impl<Buf> Certificate<Buf> {
+    pub fn as_ref<T>(&self) -> Certificate<&T>
+    where
+        Buf: AsRef<T>,
+        T: ?Sized,
+    {
+        Certificate {
+            der: self.der.as_ref(),
+        }
     }
 }
 
 /// A DER-encoded private key.
+#[derive(Debug, Clone, PartialEq)]
 pub struct PrivateKey<Buf = Bytes> {
     pub der: Buf,
 }
 
-impl<Buf, T> AsRef<T> for PrivateKey<Buf>
-where
-    Buf: AsRef<T>,
-{
-    fn as_ref(&self) -> &T {
-        self.der.as_ref()
+#[derive(Debug, Error)]
+#[error("failed to convert pem into private key")]
+pub struct PrivateKeyFromPemError {
+    __priv: (),
+}
+
+impl TryFrom<Pem> for PrivateKey {
+    type Error = CertificateFromPemError;
+
+    fn try_from(value: Pem) -> Result<Self, Self::Error> {
+        Ok(Self {
+            der: value.into_contents().into(),
+        })
+    }
+}
+
+impl<Buf> PrivateKey<Buf> {
+    pub fn as_ref<T>(&self) -> PrivateKey<&T>
+    where
+        Buf: AsRef<T>,
+        T: ?Sized,
+    {
+        PrivateKey {
+            der: self.der.as_ref(),
+        }
     }
 }
 
 /// A DER-encoded X.509 certificate signature (`signatureValue`).
 ///
 /// Wraps the raw cryptographic signature bytes extracted from the certificate's
+#[derive(Debug, Clone, PartialEq)]
 pub struct Signature<Buf = Bytes> {
     pub bitstring: Buf,
 }
 
-impl<Buf, T> AsRef<T> for Signature<Buf>
-where
-    Buf: AsRef<T>,
-{
-    fn as_ref(&self) -> &T {
-        self.bitstring.as_ref()
+impl<Buf> Signature<Buf> {
+    pub fn as_ref<T>(&self) -> Signature<&T>
+    where
+        Buf: AsRef<T>,
+        T: ?Sized,
+    {
+        Signature {
+            bitstring: self.bitstring.as_ref(),
+        }
     }
 }
 

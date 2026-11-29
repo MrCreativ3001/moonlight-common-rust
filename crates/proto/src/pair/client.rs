@@ -1,4 +1,6 @@
-use moonlight_common_crypto::{Certificate, CryptoProvider, PrivateKey, SharedCryptoProvider};
+use moonlight_common_crypto::{
+    Certificate, CryptoProvider, PrivateKey, SharedCryptoProvider, Signature,
+};
 use moonlight_common_types::{error::Error, server::ServerVersion};
 use tracing::{Level, Span, debug, debug_span, instrument};
 
@@ -111,13 +113,17 @@ impl ClientPairing {
         crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         let mut salt = [0; _];
-        crypto_provider.random_bytes(&mut salt)?;
+        crypto_provider.random_provider.random_bytes(&mut salt)?;
 
         let mut challenge = [0; _];
-        crypto_provider.random_bytes(&mut challenge)?;
+        crypto_provider
+            .random_provider
+            .random_bytes(&mut challenge)?;
 
         let mut client_pair_secret = [0; _];
-        crypto_provider.random_bytes(&mut client_pair_secret)?;
+        crypto_provider
+            .random_provider
+            .random_bytes(&mut client_pair_secret)?;
 
         Self::new_inner(
             client_identifier,
@@ -199,7 +205,8 @@ impl ClientPairing {
 
                 self.state = Some(State::SendPhase2 {
                     challenge,
-                    server_certificate: Certificate::try_from(server_certificate)?,
+                    server_certificate: Certificate::try_from(server_certificate)
+                        .map_err(|err| Error::InvalidCertificate(err.to_string()))?,
                 });
 
                 Ok(())
@@ -208,7 +215,7 @@ impl ClientPairing {
                 challenge,
                 server_certificate,
             } => {
-                let PairResponse::Phase2(response) = response else {
+                let PairResponse::Phase2(mut response) = response else {
                     debug!(reason = "wrong response", "pairing failed");
 
                     self.state = Some(State::Error);
@@ -222,9 +229,10 @@ impl ClientPairing {
                     return Err(Error::PairingFailed);
                 }
 
-                let response = self
-                    .crypto_backend
-                    .decrypt_aes(&self.aes_key, &response.encrypted_response)?;
+                self.crypto_provider
+                    .aes_128_provider
+                    .decrypt_aes_128_in_place(&self.aes_key, &mut response.encrypted_response)?;
+                let response = response.encrypted_response;
 
                 let required_len = self.hash_algorithm.hash_len() + CHALLENGE_LENGTH;
                 if response.len() < required_len {
@@ -295,31 +303,42 @@ impl ClientPairing {
 
                 let server_signature = &response.server_pairing_secret[16..];
 
-                if !self.crypto_backend.verify_signature(
+                match self.crypto_provider.signature_provider.verify_signature(
+                    server_certificate.as_ref(),
+                    Signature {
+                        bitstring: server_signature,
+                    },
                     &server_secret,
-                    server_signature,
-                    &server_certificate,
-                )? {
-                    debug!(
-                        reason = "verify signature failed -> MITM likely -> cancelling pairing",
-                        "pairing failed"
-                    );
+                ) {
+                    Err(Error::DataVerificationFailed(error)) => {
+                        debug!(
+                            %error,
+                            reason = "verify signature failed -> MITM likely -> cancelling pairing",
+                            "pairing failed"
+                        );
 
-                    // MITM likely, cancel here
+                        // MITM likely, cancel here
 
-                    self.state = Some(State::Error);
-                    return Err(Error::PairingFailed);
+                        self.state = Some(State::Error);
+                        return Err(Error::PairingFailed);
+                    }
+                    value => value?,
                 }
 
                 let mut expected_response = Vec::new();
                 expected_response.extend_from_slice(&challenge);
-                expected_response
-                    .extend_from_slice(&self.crypto_backend.server_signature(&server_certificate)?);
+                expected_response.extend_from_slice(
+                    &self
+                        .crypto_provider
+                        .signature_provider
+                        .signature(server_certificate.clone())?
+                        .bitstring,
+                );
                 expected_response.extend_from_slice(&server_secret);
 
                 let mut expected_response_hash = [0; HashAlgorithm::MAX_HASH_LEN];
                 hash_size_uneq(
-                    &self.crypto_backend,
+                    self.crypto_provider,
                     self.hash_algorithm,
                     &expected_response,
                     &mut expected_response_hash,
@@ -402,18 +421,20 @@ impl ClientPairing {
 
                 Ok(ClientPairingOutput::SendHttpPairRequest(
                     PairRequest::Phase1(PairPhase1Request {
-                        client_certificate: self.client_certificate.to_pem(),
+                        client_certificate: self.client_certificate.clone().into(),
                         device_name: self.device_name.clone(),
                         salt: self.salt,
                     }),
                 ))
             }
             State::SendPhase2 {
-                challenge,
+                mut challenge,
                 server_certificate,
             } => {
-                let encrypted_challenge =
-                    self.crypto_backend.encrypt_aes(&self.aes_key, &challenge)?;
+                self.crypto_provider
+                    .aes_128_provider
+                    .encrypt_aes_128_in_place(&self.aes_key, &mut challenge)?;
+                let encrypted_challenge = challenge;
 
                 self.state = Some(State::RecvPhase2 {
                     challenge,
@@ -423,7 +444,7 @@ impl ClientPairing {
                 Ok(ClientPairingOutput::SendHttpPairRequest(
                     PairRequest::Phase2(PairPhase2Request {
                         device_name: self.device_name.to_string(),
-                        encrypted_challenge,
+                        encrypted_challenge: encrypted_challenge.to_vec(),
                     }),
                 ))
             }
@@ -437,23 +458,29 @@ impl ClientPairing {
                 challenge_response.extend_from_slice(&server_challenge);
                 challenge_response.extend_from_slice(
                     &self
-                        .crypto_backend
-                        .client_signature(&self.client_certificate)?,
+                        .crypto_provider
+                        .signature_provider
+                        .signature(self.client_certificate.clone())?
+                        .bitstring,
                 );
                 challenge_response.extend_from_slice(&self.secret);
 
                 let mut challenge_response_hash = [0; HashAlgorithm::MAX_HASH_LEN];
                 hash_size_uneq(
-                    &self.crypto_backend,
+                    self.crypto_provider,
                     self.hash_algorithm,
                     &challenge_response,
                     &mut challenge_response_hash[0..self.hash_algorithm.hash_len()],
                 )?;
 
-                let encrypted_challenge_response_hash = self.crypto_backend.encrypt_aes(
-                    &self.aes_key,
-                    &challenge_response_hash[0..self.hash_algorithm.hash_len()],
-                )?;
+                self.crypto_provider
+                    .aes_128_provider
+                    .encrypt_aes_128_in_place(
+                        &self.aes_key,
+                        &mut challenge_response_hash[0..self.hash_algorithm.hash_len()],
+                    )?;
+                let encrypted_challenge_response_hash =
+                    &challenge_response_hash[0..self.hash_algorithm.hash_len()];
 
                 self.state = Some(State::RecvPhase3 {
                     challenge,
@@ -464,7 +491,8 @@ impl ClientPairing {
                 Ok(ClientPairingOutput::SendHttpPairRequest(
                     PairRequest::Phase3(PairPhase3Request {
                         device_name: self.device_name.clone(),
-                        encrypted_challenge_response_hash,
+                        encrypted_challenge_response_hash: encrypted_challenge_response_hash
+                            .to_vec(),
                     }),
                 ))
             }
@@ -474,8 +502,9 @@ impl ClientPairing {
                 client_pairing_secret.extend_from_slice(&self.secret);
                 client_pairing_secret.extend_from_slice(
                     &self
-                        .crypto_backend
-                        .sign_data(&self.client_private_key, &self.secret)?,
+                        .crypto_provider
+                        .signature_provider
+                        .sign_data(self.client_private_key.as_ref(), &self.secret)?,
                 );
 
                 self.state = Some(State::RecvPhase4 { server_certificate });
@@ -523,21 +552,25 @@ fn salt_pin(salt: [u8; SALT_LENGTH], pin: PairPin) -> [u8; SALT_LENGTH + 4] {
     out
 }
 
-fn hash_size_uneq<C>(
+fn hash_size_uneq(
     provider: &CryptoProvider,
     algorithm: HashAlgorithm,
     data: &[u8],
     output: &mut [u8],
 ) -> Result<(), Error> {
     let mut hash = [0u8; HashAlgorithm::MAX_HASH_LEN];
-    provider.hash(algorithm, data, &mut hash)?;
+
+    match algorithm {
+        HashAlgorithm::Sha1 => provider.sha1_provider.sha1(data, &mut hash)?,
+        HashAlgorithm::Sha256 => provider.sha256_provider.sha256(data, &mut hash)?,
+    };
 
     output.copy_from_slice(&hash[0..output.len()]);
 
     Ok(())
 }
 
-fn generate_aes_key<C>(
+fn generate_aes_key(
     provider: &CryptoProvider,
     algorithm: HashAlgorithm,
     salt: [u8; SALT_LENGTH],

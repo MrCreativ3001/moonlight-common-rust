@@ -15,7 +15,7 @@ use moonlight_common_types::http::pair::{
 
 use crate::pair::client::{CLIENT_PAIR_SECRET_LENGTH, ClientPairing, ClientPairingOutput};
 
-const PIN: PairPin = PairPin::from_array([6, 0, 0, 2]).unwrap();
+const PIN: PairPin = PairPin::new(6, 0, 0, 2).unwrap();
 const CLIENT_SECRET: [u8; CLIENT_PAIR_SECRET_LENGTH] = [
     87, 250, 40, 120, 155, 247, 206, 105, 245, 223, 62, 84, 243, 5, 108, 219,
 ];
@@ -45,8 +45,8 @@ fn pair_success() {
     ];
 
     let mut pairing = ClientPairing::new_inner(
-        Certificate::from_pem(Pem::from_str(PAIR_CLIENT_CERTIFICATE_PEM).unwrap()),
-        PrivateKey::from_pem(Pem::from_str(PAIR_CLIENT_PRIVATE_KEY_PEM).unwrap()),
+        Certificate::try_from(Pem::from_str(PAIR_CLIENT_CERTIFICATE_PEM).unwrap()).unwrap(),
+        PrivateKey::try_from(Pem::from_str(PAIR_CLIENT_PRIVATE_KEY_PEM).unwrap()).unwrap(),
         ServerVersion::new(7, 1, 143, -1),
         device_name.clone(),
         pin,
@@ -125,9 +125,9 @@ fn pair_success() {
     // Before phase 5 we need to set the server certificate
     assert_eq!(
         pairing.poll_output().unwrap(),
-        ClientPairingOutput::SetServerIdentifier(Certificate::from_pem(
-            Pem::from_str(PAIR_SERVER_CERTIFICATE_PEM).unwrap()
-        ))
+        ClientPairingOutput::SetServerIdentifier(
+            Certificate::try_from(Pem::from_str(PAIR_SERVER_CERTIFICATE_PEM).unwrap()).unwrap()
+        )
     );
 
     // Phase 5

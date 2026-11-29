@@ -3,8 +3,9 @@ use moonlight_common_types::error::Error;
 use thiserror::Error;
 
 use crate::{
-    Aes128CbcProvider, Aes128GcmProvider, Certificate, CryptoProvider, PrivateKey, RandomProvider,
-    Sha1Provider, Sha256Provider, Signature, SignatureProvider, TlsConnection, TlsProvider,
+    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CryptoProvider, PrivateKey,
+    RandomProvider, Sha1Provider, Sha256Provider, Signature, SignatureProvider, TlsConnection,
+    TlsProvider,
 };
 
 #[derive(Debug, Error)]
@@ -22,6 +23,7 @@ fn err<T>() -> Result<T, Error> {
 }
 
 pub const CRYPTO_PROVIDER_DISABLED: CryptoProvider = CryptoProvider {
+    aes_128_provider: &DisabledProvider,
     aes_128_gcm_provider: &DisabledProvider,
     aes_128_cbc_provider: &DisabledProvider,
     sha1_provider: &DisabledProvider,
@@ -33,6 +35,15 @@ pub const CRYPTO_PROVIDER_DISABLED: CryptoProvider = CryptoProvider {
 
 #[derive(Debug, Clone, Copy)]
 struct DisabledProvider;
+
+impl Aes128Provider for DisabledProvider {
+    fn decrypt_aes_128_in_place(&self, _key: &[u8], _data: &mut [u8]) -> Result<(), Error> {
+        err()
+    }
+    fn encrypt_aes_128_in_place(&self, _key: &[u8], _data: &mut [u8]) -> Result<(), Error> {
+        err()
+    }
+}
 
 impl Aes128GcmProvider for DisabledProvider {
     fn encrypt_aes_128_gcm_in_place(

@@ -41,11 +41,8 @@ pub struct PairPin {
 }
 
 impl PairPin {
-    pub fn new(n1: u8, n2: u8, n3: u8, n4: u8) -> Option<Self> {
-        let range = 0..10;
-
-        if range.contains(&n1) && range.contains(&n2) && range.contains(&n3) && range.contains(&n4)
-        {
+    pub const fn new(n1: u8, n2: u8, n3: u8, n4: u8) -> Option<Self> {
+        if n1 <= 9 && n2 <= 9 && n3 <= 9 && n4 <= 9 {
             return Some(Self {
                 numbers: [n1, n2, n3, n4],
             });

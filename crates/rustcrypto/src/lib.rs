@@ -5,10 +5,10 @@ use tracing::debug;
 use aes::{
     Aes128,
     cipher::{
-        BlockDecryptMut, BlockEncryptMut, KeyIvInit,
+        BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyIvInit,
         block_padding::Pkcs7,
         consts::{U12, U16},
-        inout::InOutBufReserved,
+        inout::{InOutBuf, InOutBufReserved},
     },
 };
 use aes_gcm::{AeadInPlace, AesGcm, KeyInit};
@@ -16,8 +16,9 @@ use bytes::Bytes;
 use cbc::{Decryptor, Encryptor};
 use der::{Decode, Encode};
 use moonlight_common_crypto::{
-    Aes128CbcProvider, Aes128GcmProvider, Certificate, CryptoProvider, PrivateKey, RandomProvider,
-    Sha1Provider, Sha256Provider, Signature, SignatureProvider, round_to_pkcs7_padded_len,
+    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CryptoProvider, PrivateKey,
+    RandomProvider, Sha1Provider, Sha256Provider, Signature, SignatureProvider,
+    round_to_pkcs7_padded_len,
 };
 use moonlight_common_types::error::Error;
 use pkcs8::DecodePrivateKey;
@@ -38,6 +39,7 @@ use crate::rustls::{RustlsConnector, RustlsCryptoProvider};
 pub mod rustls;
 
 pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
+    aes_128_provider: &Aes128Impl,
     aes_128_gcm_provider: &Aes128GcmImpl,
     aes_128_cbc_provider: &Aes128CbcImpl,
     sha1_provider: &Sha1Impl,
@@ -46,6 +48,41 @@ pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     tls_provider: RustlsCryptoProvider::<DefaultRustlsConnector>::TLS_PROVIDER,
     random_provider: &RandomImpl,
 };
+
+#[derive(Debug)]
+struct Aes128Impl;
+
+const ERROR_AES_KEY: &str = "the aes key isn't 16 bytes long";
+const ERROR_AES_DATA: &str = "the aes data isn't a multiple of 16 bytes";
+
+impl Aes128Provider for Aes128Impl {
+    fn encrypt_aes_128_in_place(&self, key: &[u8], data: &mut [u8]) -> Result<(), Error> {
+        if key.len() != 16 {
+            return Err(Error::InvalidBufferSize(ERROR_AES_KEY));
+        }
+        if !data.len().is_multiple_of(16) {
+            return Err(Error::InvalidBufferSize(ERROR_AES_DATA));
+        }
+
+        let cipher = Aes128::new(key.into());
+        cipher.encrypt_blocks_inout(InOutBuf::from_mut(data.into()));
+
+        Ok(())
+    }
+    fn decrypt_aes_128_in_place(&self, key: &[u8], data: &mut [u8]) -> Result<(), Error> {
+        if key.len() != 16 {
+            return Err(Error::InvalidBufferSize(ERROR_AES_KEY));
+        }
+        if !data.len().is_multiple_of(16) {
+            return Err(Error::InvalidBufferSize(ERROR_AES_DATA));
+        }
+
+        let cipher = Aes128::new(key.into());
+        cipher.decrypt_blocks_inout(InOutBuf::from_mut(data.into()));
+
+        Ok(())
+    }
+}
 
 #[derive(Debug)]
 struct Aes128GcmImpl;
