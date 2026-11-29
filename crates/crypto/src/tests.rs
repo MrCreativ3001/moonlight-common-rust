@@ -5,10 +5,12 @@
 #[macro_export]
 macro_rules! generate_crypto_tests {
     ($create:expr) => {
+        generate_crypto_tests!(@gen_test test_aes_roundtrip, $create);
         generate_crypto_tests!(@gen_test test_aes_cbc_roundtrip, $create);
         generate_crypto_tests!(@gen_test test_aes_gcm_roundtrip_nonce_12, $create);
         generate_crypto_tests!(@gen_test test_aes_gcm_roundtrip_nonce_16, $create);
         generate_crypto_tests!(@gen_test test_get_signature, $create);
+        generate_crypto_tests!(@gen_test test_sign_data, $create);
     };
     (@gen_test $name:ident, $create:expr) => {
         #[test]
@@ -25,7 +27,33 @@ use std::str::FromStr;
 use bytes::Bytes;
 use pem::Pem;
 
-use crate::{Certificate, CryptoProvider, round_to_pkcs7_padded_len};
+use crate::{Certificate, CryptoProvider, PrivateKey, round_to_pkcs7_padded_len};
+
+pub fn test_aes_roundtrip(provider: &CryptoProvider) {
+    let key = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+    let plaintext = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
+    ];
+    let ciphertext = [
+        233, 114, 147, 129, 235, 175, 192, 91, 93, 70, 97, 79, 236, 134, 133, 226, 101, 144, 65,
+        119, 245, 95, 146, 76, 91, 66, 52, 39, 38, 205, 151, 87,
+    ];
+
+    let mut output = [0; 32];
+
+    provider
+        .aes_128_provider
+        .encrypt_aes_128(&key, &plaintext, &mut output)
+        .unwrap();
+    assert_eq!(output, ciphertext, "failed to encrypt correctly");
+
+    provider
+        .aes_128_provider
+        .decrypt_aes_128(&key, &ciphertext, &mut output)
+        .unwrap();
+    assert_eq!(output, plaintext, "failed to decrypt correctly");
+}
 
 #[allow(unused)]
 pub fn test_aes_cbc_roundtrip(provider: &CryptoProvider) {
@@ -171,4 +199,35 @@ pub fn test_get_signature(provider: &CryptoProvider) {
 
     assert_signature(1, CERTIFICATE_PEM_1, SIGNATURE_1);
     assert_signature(2, CERTIFICATE_PEM_2, SIGNATURE_2);
+}
+
+pub fn test_sign_data(provider: &CryptoProvider) {
+    const PRIVATE_KEY_PEM: &str = "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDHKiKiJJh5Uqgr\r\nmf9b/yZQLGaqePi+97fhrxrT1TulVfqePVtA5r0IEgyzm9cicqJmckaIpN7PBG1V\r\nqggBXCbaluqcHWjmbAZm6GARVAtjG05BvInsaPqyWrcVsyCaKdujC11MBDYmz968\r\nLAtR1cQCFYStdkIQ0cf5DAVIWuE+gGtfXXK56beYpSaEqC7lTRqcAIREy4XsJt/G\r\nZJKe9Wk2w0NwoSy64Q+TfKUOxLcWh924kNm2noFt3jCG2j8wYEX+xhaQNfP9Wcee\r\nwIoqKeImyvaxMUdhmRJnoiTiZ6J0wuFEyS9oSkobdRoYwyLOK8oom0KcAz6amiCg\r\nBdSqN+I7AgMBAAECggEALdJN4YwV4GPZ+R4XGC1dvThZ7oKiiB0qGyxUOcRnUqSz\r\nYlCvfAEaII82iOQj3PMO1g8YlzuHX42fMgRKjzWKYuQx2fUSO2FDH836vEHf1M9l\r\nc85S1SdZ9krUsJNjvtQ+igaFUoXth4RvtE9V02AhFnGo8tewX3pETdIsLPdrtxsg\r\nFGDJfIX4QhFyh+kLBydi/KgNNroSA97N6dE8SGRcLID/nPOccpCxF3iUNYSfPPei\r\n08eivf/mc2P5ZPqN0nlcLnLP8oMSDzWYAFj/NDJlT95axWnBw33UCM8FTyLPnwgd\r\nfSW+MZr4jb/eZLYC/LM+NFRGNPGNExFk+TDzDKqbQQKBgQD7yEvhz4oXfpXxBBC/\r\ngSta/w/C7bd6IRa2BabYHa/tvtowm3tWj0/W5PSC5UYvGT+zhmu10GUTrThOS133\r\ndfrcQGOgz12u1nWlsX89nH8xX8lA7B1c99GCVyLqKthI7drq3oUBdfQ8yB6dcv1Z\r\n5Y26JyvJLtOEcgqjlWSLiSQgKwKBgQDKgDN1DHmw4DO8fcfGC6IrqagXCKZ9LQO0\r\nY0XKpAg/p+fH/iWTPQkg6MXwr3k4mv8GhGoY+K+XMRsFbemBZzdJ5T+Ls2ojfvsZ\r\nxzTg4+PHukdPfvtpsiX4eH0WjOiB3sppSadg2972h0AkFBdao5RV5VhXNhzYz5X5\r\nNiFDvJIuMQKBgG+DXKhcZQrW0831QP2wVeVthiuNYW/D6+0eP7EEJQElQDm7Aztp\r\nKbFBolG+/gCqLB508IuMCthWJdP3aVzKchrOodF9Rj7DWUPTg0lkYKkbhWUtriuY\r\nzr/tm9cetsBGKGlRuJLXDR9Geti9Lxx7oPPLmYb3KFNGtxOQfQGX8doVAoGAbegb\r\nBaJZwghNzDYwYWsa/7u7QZUuV65A3n0q+gsBdxs4j7F+z2VHORddp351uqVVWUIx\r\nG5COLO84DUBUhilxNqg4Tyh3qQBYZOtb5duKW3LdFWaEKh/IwA0VR1H/N82l6nNR\r\nZx6u6vsJcwt8iXNTJTOvONZj3cD9Ux9v+oW0iWECgYEA6UVrtAWWiLgmSzlfxvem\r\n/FVvxsUoOZlOpU2v4xlDlS4CNSrEeGaj6pc8x3K2SGN1FIpijxvW43DQ0NZ0v1EP\r\nkcWAWvGShY8XoqQtwXXuC06NmiIch2eRNPzcuRxukZ+TcNBDBCGWi+MqoEibgE7w\r\nrzVwhIa3IIOwcDMrRJPf84k=\r\n-----END PRIVATE KEY-----";
+
+    let private_key = PrivateKey {
+        der: Pem::from_str(PRIVATE_KEY_PEM).unwrap().into_contents(),
+    };
+    let data = [0, 1, 2, 3, 4, 5];
+    let expected_signature = [
+        166, 253, 206, 222, 69, 112, 38, 222, 113, 63, 20, 53, 93, 107, 156, 60, 65, 242, 115, 162,
+        38, 161, 31, 67, 239, 8, 103, 98, 204, 51, 231, 125, 184, 247, 113, 90, 101, 101, 21, 97,
+        45, 193, 196, 178, 4, 6, 117, 54, 94, 190, 160, 6, 57, 28, 128, 31, 206, 177, 228, 54, 167,
+        8, 206, 213, 237, 106, 23, 152, 48, 240, 110, 74, 89, 107, 124, 240, 25, 143, 207, 152,
+        116, 36, 213, 171, 64, 178, 59, 70, 122, 236, 76, 120, 61, 254, 89, 92, 50, 97, 86, 126,
+        122, 93, 31, 235, 58, 124, 250, 121, 198, 24, 22, 135, 137, 154, 50, 177, 177, 204, 98,
+        230, 70, 247, 73, 158, 47, 165, 177, 5, 173, 185, 168, 87, 85, 74, 192, 83, 43, 57, 205,
+        226, 35, 65, 44, 189, 32, 160, 121, 239, 27, 36, 86, 181, 234, 79, 138, 246, 70, 7, 21,
+        163, 28, 148, 98, 204, 112, 215, 10, 135, 23, 199, 124, 188, 212, 246, 250, 235, 140, 180,
+        74, 233, 8, 140, 141, 179, 189, 0, 159, 223, 240, 28, 249, 165, 94, 154, 43, 169, 65, 168,
+        65, 145, 246, 214, 74, 186, 212, 33, 135, 97, 15, 91, 50, 141, 185, 40, 127, 19, 96, 164,
+        217, 78, 132, 155, 112, 101, 189, 92, 6, 116, 180, 145, 102, 16, 25, 128, 105, 244, 234, 5,
+        29, 110, 68, 2, 14, 138, 208, 120, 226, 32, 30, 240, 195, 49, 14, 246, 4, 1,
+    ];
+
+    let signature = provider
+        .signature_provider
+        .sign_data(private_key.as_ref(), &data)
+        .unwrap();
+
+    assert_eq!(&*signature, expected_signature, "failed to sign data");
 }
