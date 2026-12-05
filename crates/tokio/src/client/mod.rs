@@ -1,23 +1,30 @@
 use bytes::Bytes;
 use moonlight_common_crypto::{Certificate, PrivateKey};
-use moonlight_common_proto::{SharedCryptoProvider, stream::MoonlightStreamSetup};
+use moonlight_common_proto::{
+    SharedCryptoProvider,
+    pair::client::{ClientPairing, ClientPairingOutput},
+    stream::MoonlightStreamSetup,
+};
 use moonlight_common_types::{
     app::{App, AppId},
     connection::{MoonlightStreamConfig, MoonlightStreamSettings},
     encryption::{AesIv, AesKey, SunshineEncryption},
     error::Error,
     http::{
-        ClientInfo, DEFAULT_HTTP_TIMEOUT, DEFAULT_UNIQUE_ID,
+        ClientInfo, DEFAULT_HTTP_PAIR_TIMEOUT, DEFAULT_HTTP_TIMEOUT, DEFAULT_UNIQUE_ID,
         app_list::{AppListEndpoint, AppListRequest},
         box_art::{AppBoxArtEndpoint, AppBoxArtRequest},
         cancel::{CancelEndpoint, CancelRequest},
         launch::{ClientStreamRequest, LaunchEndpoint},
+        pair::{PairEndpoint, PairPin},
         resume::ResumeEndpoint,
         server_info::{ServerInfoEndpoint, ServerInfoRequest, ServerInfoResponse},
+        unpair::{UnpairEndpoint, UnpairRequest},
     },
     video::VideoCapabilities,
 };
 use tokio::{select, time::sleep};
+use tracing::warn;
 
 use crate::stream::MoonlightStream;
 
@@ -116,6 +123,122 @@ impl MoonlightClient {
             unique_id: self.unique_id.clone(),
             uuid,
         })
+    }
+
+    pub async fn pair(
+        &mut self,
+        client_certificate: Certificate,
+        client_private_key: PrivateKey,
+        device_name: String,
+        pin: PairPin,
+    ) -> Result<(), Error> {
+        self.clear_identity();
+        let hostport = self.http_address();
+
+        let info = self.server_info().await?;
+
+        match self
+            .pair_inner(
+                client_certificate,
+                client_private_key,
+                device_name,
+                pin,
+                &hostport,
+                &info,
+            )
+            .await
+        {
+            Ok(value) => Ok(value),
+            Err(err) => {
+                let client_info = self.client_info()?;
+
+                select! {
+                    _ = sleep(DEFAULT_HTTP_PAIR_TIMEOUT) => {
+                        return Err(Error::ConnectionTimeout);
+                    }
+                    result = request::make_request_response_text::<UnpairEndpoint>(self.crypto_provider, client_info.clone(), None, &hostport, UnpairRequest {}) => {
+                        if let Err(err) = result {
+                            warn!(error = %err, "failed to cancel pairing attempt by unpairing");
+                        }
+                    }
+                }
+
+                Err(err)
+            }
+        }
+    }
+    async fn pair_inner(
+        &mut self,
+        client_certificate: Certificate,
+        client_private_key: PrivateKey,
+        device_name: String,
+        pin: PairPin,
+        hostport: &str,
+        info: &ServerInfoResponse,
+    ) -> Result<(), Error> {
+        let mut pair_client = ClientPairing::new(
+            client_certificate.clone(),
+            client_private_key.clone(),
+            info.app_version,
+            device_name,
+            pin,
+            self.crypto_provider,
+        )?;
+
+        let mut auth = None;
+
+        loop {
+            match pair_client.poll_output()? {
+                ClientPairingOutput::SendHttpPairRequest(request) => {
+                    let client_info = self.client_info()?;
+
+                    select! {
+                        _ = sleep(DEFAULT_HTTP_PAIR_TIMEOUT) => {
+                            return Err(Error::ConnectionTimeout);
+                        }
+                        result = request::make_request_response_text::<PairEndpoint>(self.crypto_provider, client_info.clone(), None, hostport, request) => {
+                            let response = result?;
+
+                            pair_client.handle_response(response)?;
+                        }
+                    }
+                }
+                ClientPairingOutput::SetServerIdentifier(server_certificate) => {
+                    assert!(auth.is_none());
+
+                    auth = Some(ClientAuth {
+                        client_certificate: client_certificate.clone(),
+                        client_private_key: client_private_key.clone(),
+                        server_certificate,
+                    });
+                }
+                ClientPairingOutput::SendHttpsPairRequest(request) => {
+                    assert!(auth.is_some());
+
+                    let client_info = self.client_info()?;
+
+                    select! {
+                        _ = sleep(DEFAULT_HTTP_PAIR_TIMEOUT) => {
+                            return Err(Error::ConnectionTimeout);
+                        }
+                        result = request::make_request_response_text::<PairEndpoint>(self.crypto_provider, client_info.clone(), auth.as_ref(), hostport, request) => {
+                            let response = result?;
+
+                            pair_client.handle_response(response)?;
+                        }
+                    }
+                }
+                ClientPairingOutput::Success => {
+                    break;
+                }
+            }
+        }
+
+        // Assign
+        assert!(auth.is_some());
+        self.auth = auth;
+
+        Ok(())
     }
 
     async fn require_https_hostport(&mut self) -> Result<String, Error> {

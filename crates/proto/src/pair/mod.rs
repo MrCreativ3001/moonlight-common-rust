@@ -1,6 +1,6 @@
 use moonlight_common_types::server::ServerVersion;
 
-mod client;
+pub mod client;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HashAlgorithm {

@@ -105,8 +105,8 @@ enum State {
 
 impl ClientPairing {
     pub fn new(
-        client_identifier: Certificate,
-        client_secret: PrivateKey,
+        client_certificate: Certificate,
+        client_private_key: PrivateKey,
         server_version: ServerVersion,
         device_name: String,
         pin: PairPin,
@@ -126,8 +126,8 @@ impl ClientPairing {
             .random_bytes(&mut client_pair_secret)?;
 
         Self::new_inner(
-            client_identifier,
-            client_secret,
+            client_certificate,
+            client_private_key,
             server_version,
             device_name,
             pin,
@@ -149,7 +149,7 @@ impl ClientPairing {
         crypto_provider: SharedCryptoProvider,
     ) -> Result<Self, Error> {
         let hash_algorithm = hash_algorithm_for_server(server_version);
-        let aes_key = generate_aes_key(&crypto_provider, hash_algorithm, salt, pin)?;
+        let aes_key = generate_aes_key(crypto_provider, hash_algorithm, salt, pin)?;
 
         let span = debug_span!("moonlight::client::pairing");
 
