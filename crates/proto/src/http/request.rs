@@ -7,6 +7,7 @@ use moonlight_common_types::{
     error::Error,
     http::{ClientInfo, Endpoint, QueryBuilder, QueryBuilderError, QueryParam},
 };
+use tracing::{Level, debug, instrument};
 
 struct StringQueryBuilder<'a> {
     is_first: bool,
@@ -28,6 +29,7 @@ impl QueryBuilder for StringQueryBuilder<'_> {
     }
 }
 
+#[instrument(level = Level::TRACE, ret)]
 pub fn create_request<E>(
     https: bool,
     hostport: &str,
@@ -66,6 +68,8 @@ where
         .uri(uri)
         .body(Bytes::new())
         .expect("failed to create http request");
+
+    debug!(request = ?request, "created http request");
 
     let request = serialize_request(request);
 

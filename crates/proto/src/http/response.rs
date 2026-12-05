@@ -3,8 +3,9 @@ use std::str::FromStr;
 use bytes::Bytes;
 use http::{HeaderName, HeaderValue, Response, StatusCode};
 use moonlight_common_types::error::Error;
-use tracing::warn;
+use tracing::{Level, debug, instrument, trace, warn};
 
+#[instrument(level = Level::TRACE, ret)]
 pub fn parse_response(
     buffer: &[u8],
     response_finished: bool,
@@ -17,6 +18,8 @@ pub fn parse_response(
     else {
         return Ok(None);
     };
+
+    trace!(buffer = ?buffer, response = ?response, headers_len = %headers_len, "successfully parsed http response");
 
     let mut content_len = None;
     for header in response.headers.iter() {
@@ -78,6 +81,12 @@ pub fn parse_response(
         };
 
         out = out.header(name, value);
+    }
+
+    if body.len() > 4000 {
+        debug!(response = ?response, body = ?String::from_utf8_lossy(body), "parsed http response");
+    } else {
+        debug!(response = ?response, body = %"BYTES", body_len = body.len(), "parsed http response");
     }
 
     Ok(Some(

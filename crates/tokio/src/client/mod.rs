@@ -235,7 +235,7 @@ impl MoonlightClient {
             }
         }
 
-        // Assign
+        // Assign new certs and private key
         assert!(auth.is_some());
         self.auth = auth;
 
