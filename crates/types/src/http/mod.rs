@@ -151,15 +151,6 @@ pub struct ClientInfo {
     pub uuid: Uuid,
 }
 
-impl Default for ClientInfo {
-    fn default() -> Self {
-        Self {
-            unique_id: DEFAULT_UNIQUE_ID.to_string(),
-            uuid: Uuid::new_v4(),
-        }
-    }
-}
-
 impl Request for ClientInfo {
     fn append_query_params(
         &self,

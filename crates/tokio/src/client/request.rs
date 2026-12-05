@@ -115,6 +115,8 @@ where
             result = reader.read(&mut read_buffer) => {
                 let len = match result {
                     Ok(0) => {
+                        client.handle_disconnect()?;
+
                         break std::io::Error::new(
                             std::io::ErrorKind::UnexpectedEof,
                             "connection closed before response completed",

@@ -13,6 +13,9 @@ use crate::{
     http::{request::create_request, response::parse_response},
 };
 
+#[cfg(test)]
+mod tests;
+
 mod request;
 mod response;
 
@@ -122,7 +125,7 @@ where
 {
     pub fn poll_output_response(&mut self) -> Result<Option<E::Response>, Error> {
         // Try to parse the response
-        let response = match parse_response::<E>(&self.plaintext_response, self.disconnected)? {
+        let response = match parse_response(&self.plaintext_response, self.disconnected)? {
             Some(value) => value,
             None => return Ok(None),
         };
@@ -141,7 +144,7 @@ where
 {
     pub fn poll_output_bytes(&mut self) -> Result<Option<E::Response>, Error> {
         // Try to parse the response
-        let response = match parse_response::<E>(&self.plaintext_response, self.disconnected)? {
+        let response = match parse_response(&self.plaintext_response, self.disconnected)? {
             Some(value) => value,
             None => return Ok(None),
         };

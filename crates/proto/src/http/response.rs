@@ -2,16 +2,13 @@ use std::str::FromStr;
 
 use bytes::Bytes;
 use http::{HeaderName, HeaderValue, Response, StatusCode};
-use moonlight_common_types::{error::Error, http::Endpoint};
+use moonlight_common_types::error::Error;
 use tracing::warn;
 
-pub fn parse_response<E>(
+pub fn parse_response(
     buffer: &[u8],
     response_finished: bool,
-) -> Result<Option<Response<Bytes>>, Error>
-where
-    E: Endpoint,
-{
+) -> Result<Option<Response<Bytes>>, Error> {
     let mut headers = [httparse::EMPTY_HEADER; 64];
     let mut response = httparse::Response::new(&mut headers);
     let httparse::Status::Complete(headers_len) = response
@@ -42,7 +39,13 @@ where
 
         content
     } else {
-        &[]
+        if response_finished {
+            // See https://github.com/MrCreativ3001/moonlight-common-rust/issues/21
+            // Graceful server disconnect without Content-Len should return the rest of the response as the body
+            &buffer[headers_len..]
+        } else {
+            &[]
+        }
     };
 
     // Move from httparse::Response into owned Response
