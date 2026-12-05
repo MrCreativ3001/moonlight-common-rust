@@ -133,9 +133,8 @@ impl MoonlightClient {
         pin: PairPin,
     ) -> Result<(), Error> {
         self.clear_identity();
-        let hostport = self.http_address();
-
         let info = self.server_info().await?;
+        let hostport = self.http_address();
 
         match self
             .pair_inner(
@@ -176,6 +175,8 @@ impl MoonlightClient {
         hostport: &str,
         info: &ServerInfoResponse,
     ) -> Result<(), Error> {
+        let https_hostport = format!("{}:{}", self.address, info.https_port);
+
         let mut pair_client = ClientPairing::new(
             client_certificate.clone(),
             client_private_key.clone(),
@@ -221,7 +222,7 @@ impl MoonlightClient {
                         _ = sleep(DEFAULT_HTTP_PAIR_TIMEOUT) => {
                             return Err(Error::ConnectionTimeout);
                         }
-                        result = request::make_request_response_text::<PairEndpoint>(self.crypto_provider, client_info.clone(), auth.as_ref(), hostport, request) => {
+                        result = request::make_request_response_text::<PairEndpoint>(self.crypto_provider, client_info.clone(), auth.as_ref(), &https_hostport, request) => {
                             let response = result?;
 
                             pair_client.handle_response(response)?;
