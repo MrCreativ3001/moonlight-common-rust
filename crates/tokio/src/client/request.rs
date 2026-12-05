@@ -12,13 +12,9 @@ use tokio::{
 
 use crate::client::ClientAuth;
 
-#[derive(Debug, thiserror::Error)]
-#[error("the authority is missing from the uri")]
-struct AuthorityMissing;
-
 const RW_BUFFER: usize = 1024;
 
-async fn make_request_response_text<E>(
+pub async fn make_request_response_text<E>(
     crypto_provider: SharedCryptoProvider,
     client_info: ClientInfo,
     auth: Option<&ClientAuth>,
@@ -40,7 +36,7 @@ where
     .await
 }
 
-async fn make_request_response_bytes<E>(
+pub async fn make_request_response_bytes<E>(
     crypto_provider: SharedCryptoProvider,
     client_info: ClientInfo,
     auth: Option<&ClientAuth>,

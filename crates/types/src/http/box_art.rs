@@ -1,4 +1,5 @@
 use crate::{app::AppId, error::Error};
+use bytes::Bytes;
 use moonlight_common_internal::{
     parsing::{parse_i32, parse_u32},
     serialize::u32_to_str,
@@ -10,7 +11,7 @@ pub struct AppBoxArtEndpoint;
 
 impl Endpoint for AppBoxArtEndpoint {
     type Request = AppBoxArtRequest;
-    type Response = Vec<u8>;
+    type Response = Bytes;
 
     fn path() -> &'static str {
         "/appasset"
