@@ -17,6 +17,10 @@ use tokio::{
 };
 use tracing::{Instrument, debug, debug_span, warn};
 
+#[cfg(test)]
+#[path = "driver_tests.rs"]
+mod tests;
+
 pub struct StreamDriver<Stream> {
     name: &'static str,
     pub(crate) base_time: Instant,

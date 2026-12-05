@@ -7,15 +7,16 @@ use crate::{
     server::{ServerState, ServerType, ServerVersion, apollo::ApolloPermissions},
     video::ServerCodecModeSupport,
 };
-use moonlight_common_internal::parsing::{
-    parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid,
+use moonlight_common_internal::{
+    parsing::{parse_ipv4, parse_number_as_bool, parse_u16, parse_u32, parse_uuid},
+    serialize::fmt_write_to_buffer,
 };
 use tracing::warn;
 use uuid::Uuid;
 
 use crate::http::{
     Endpoint, QueryBuilder, QueryBuilderError, QueryMap, Request, TextResponse,
-    helper::{fmt_write_to_buffer, parse_xml_child_text, parse_xml_root_node, serialize_text_xml},
+    helper::{parse_xml_child_text, parse_xml_root_node, serialize_text_xml},
 };
 
 /// Queries information about the host.

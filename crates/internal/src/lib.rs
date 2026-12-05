@@ -8,6 +8,7 @@ pub mod bindings;
 pub mod ports;
 
 pub mod parsing;
+pub mod serialize;
 
 #[derive(Debug, Error)]
 pub enum Error {

@@ -8,7 +8,7 @@ use tokio::{
     time::{Instant, sleep, timeout},
 };
 
-use crate::driver::StreamDriver;
+use crate::stream::driver::StreamDriver;
 
 #[derive(Debug, PartialEq)]
 enum TestEvent {

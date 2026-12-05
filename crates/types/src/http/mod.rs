@@ -118,7 +118,7 @@ pub trait Endpoint {
     fn https_required() -> bool;
 }
 
-pub trait Request: Sized {
+pub trait Request: Sized + Debug {
     /// Serialize the parameters in this request into the query builder.
     fn append_query_params(
         &self,

@@ -1,4 +1,4 @@
-use std::fmt::Debug;
+use std::fmt::{self, Debug};
 
 use bytes::Bytes;
 use moonlight_common_types::error::Error;
@@ -204,7 +204,7 @@ impl<Buf> Certificate<Buf> {
 }
 
 /// A DER-encoded private key.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct PrivateKey<Buf = Bytes> {
     pub der: Buf,
 }
@@ -234,6 +234,13 @@ impl<Buf> PrivateKey<Buf> {
         PrivateKey {
             der: self.der.as_ref(),
         }
+    }
+}
+
+impl Debug for PrivateKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PrivateKey").finish_non_exhaustive()?;
+        Ok(())
     }
 }
 
@@ -282,7 +289,9 @@ pub trait TlsProvider: CryptoSafe {
 }
 
 pub trait TlsConnection: Send {
+    /// Write tls data that was received
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error>;
+    /// Read tls data that should be send
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;
 
     fn write_plaintext(&mut self, bytes: &[u8]) -> Result<usize, Error>;

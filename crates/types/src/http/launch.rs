@@ -10,13 +10,14 @@ use crate::{
     error::Error,
     http::helper::parse_doc,
 };
-use moonlight_common_internal::parsing::{parse_error, parse_i32, parse_number_as_bool, parse_u32};
+use moonlight_common_internal::{
+    parsing::{parse_error, parse_i32, parse_number_as_bool, parse_u32},
+    serialize::{fmt_write_to_buffer, i32_to_str, u32_to_str},
+};
 
 use crate::http::{
     Endpoint, QueryBuilder, QueryBuilderError, QueryMap, QueryParam, Request, TextResponse,
-    helper::{
-        fmt_write_to_buffer, i32_to_str, parse_xml_child_text, parse_xml_root_node, u32_to_str,
-    },
+    helper::{parse_xml_child_text, parse_xml_root_node},
 };
 
 /// Launches a new session.

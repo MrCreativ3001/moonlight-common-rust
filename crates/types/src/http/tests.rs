@@ -10,6 +10,7 @@ use crate::{
     server::{ServerState, ServerVersion, apollo::ApolloPermissions},
     video::ServerCodecModeSupport,
 };
+use moonlight_common_internal::serialize::fmt_write_to_buffer;
 use roxmltree::{Document, Node};
 use tracing::debug;
 use uuid::Uuid;
@@ -22,7 +23,6 @@ use crate::http::{
     app_list::{AppListRequest, AppListResponse},
     box_art::AppBoxArtRequest,
     cancel::{CancelRequest, CancelResponse},
-    helper::fmt_write_to_buffer,
     launch::{ClientStreamRequest, LaunchResponse},
     resume::ResumeResponse,
     server_info::{ServerInfoRequest, ServerInfoResponse},

@@ -29,7 +29,9 @@ use tokio::{
 };
 use tracing::{Level, debug, info, instrument, warn};
 
-use crate::driver::StreamDriver;
+use crate::stream::driver::StreamDriver;
+
+mod driver;
 
 #[derive(Debug)]
 #[non_exhaustive]

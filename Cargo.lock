@@ -1045,6 +1045,8 @@ dependencies = [
  "fec-rs",
  "form_urlencoded",
  "hex",
+ "http",
+ "httparse",
  "moonlight-common-crypto",
  "moonlight-common-internal",
  "moonlight-common-rustcrypto",
@@ -1101,10 +1103,15 @@ dependencies = [
 name = "moonlight-common-tokio"
 version = "0.1.0"
 dependencies = [
+ "bytes",
+ "http",
+ "httparse",
+ "moonlight-common-crypto",
  "moonlight-common-proto",
  "moonlight-common-types",
  "pin-project-lite",
  "socket2",
+ "thiserror",
  "tokio",
  "tracing",
 ]
