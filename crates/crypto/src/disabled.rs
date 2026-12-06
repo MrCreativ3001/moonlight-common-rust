@@ -3,9 +3,9 @@ use moonlight_common_types::error::Error;
 use thiserror::Error;
 
 use crate::{
-    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CryptoProvider, PrivateKey,
-    RandomProvider, Sha1Provider, Sha256Provider, Signature, SignatureProvider, TlsConnection,
-    TlsProvider,
+    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CertificateProvider,
+    CryptoProvider, PrivateKey, RandomProvider, Sha1Provider, Sha256Provider, Signature,
+    TlsConnection, TlsProvider,
 };
 
 #[derive(Debug, Error)]
@@ -28,7 +28,7 @@ pub const CRYPTO_PROVIDER_DISABLED: CryptoProvider = CryptoProvider {
     aes_128_cbc_provider: &DisabledProvider,
     sha1_provider: &DisabledProvider,
     sha256_provider: &DisabledProvider,
-    signature_provider: &DisabledProvider,
+    certificate_provider: &DisabledProvider,
     tls_provider: &DisabledProvider,
     random_provider: &DisabledProvider,
 };
@@ -98,7 +98,11 @@ impl Sha256Provider for DisabledProvider {
     }
 }
 
-impl SignatureProvider for DisabledProvider {
+impl CertificateProvider for DisabledProvider {
+    fn generate_new_client_certificate(&self) -> Result<(Certificate, PrivateKey), Error> {
+        err()
+    }
+
     fn signature(&self, _certificate: Certificate) -> Result<Signature, Error> {
         err()
     }

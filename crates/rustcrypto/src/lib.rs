@@ -1,14 +1,14 @@
-use std::sync::Arc;
+use std::{str::FromStr, sync::Arc, time::Duration};
 
 use tracing::debug;
 
 use aes::{
-    Aes128, Block,
+    Aes128,
     cipher::{
         BlockDecrypt, BlockDecryptMut, BlockEncrypt, BlockEncryptMut, KeyIvInit,
         block_padding::Pkcs7,
         consts::{U12, U16},
-        inout::{InOut, InOutBuf, InOutBufReserved},
+        inout::InOutBufReserved,
     },
 };
 use aes_gcm::{AeadInPlace, AesGcm, KeyInit};
@@ -16,12 +16,12 @@ use bytes::Bytes;
 use cbc::{Decryptor, Encryptor};
 use der::{Decode, Encode};
 use moonlight_common_crypto::{
-    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CryptoProvider, PrivateKey,
-    RandomProvider, Sha1Provider, Sha256Provider, Signature, SignatureProvider,
+    Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CertificateProvider,
+    CryptoProvider, PrivateKey, RandomProvider, Sha1Provider, Sha256Provider, Signature,
     round_to_pkcs7_padded_len,
 };
 use moonlight_common_types::error::Error;
-use pkcs8::DecodePrivateKey;
+use pkcs8::{DecodePrivateKey, EncodePrivateKey};
 use rand_v8::RngCore;
 use rsa::{
     RsaPrivateKey, RsaPublicKey,
@@ -33,6 +33,12 @@ use sha2::{Digest, Sha256};
 use signature::{Signer, Verifier};
 use spki::DecodePublicKey;
 use thiserror::Error;
+use x509_cert::{
+    builder::{Builder, CertificateBuilder, Profile},
+    name::Name,
+    serial_number::SerialNumber,
+    time::Validity,
+};
 
 use crate::rustls::{RustlsConnector, RustlsCryptoProvider};
 
@@ -44,7 +50,7 @@ pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     aes_128_cbc_provider: &Aes128CbcImpl,
     sha1_provider: &Sha1Impl,
     sha256_provider: &Sha256Impl,
-    signature_provider: &SignatureImpl,
+    certificate_provider: &CertificateImpl,
     tls_provider: RustlsCryptoProvider::<DefaultRustlsConnector>::TLS_PROVIDER,
     random_provider: &RandomImpl,
 };
@@ -231,9 +237,57 @@ impl Sha256Provider for Sha256Impl {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct SignatureImpl;
+struct CertificateImpl;
 
-impl SignatureProvider for SignatureImpl {
+impl CertificateProvider for CertificateImpl {
+    fn generate_new_client_certificate(&self) -> Result<(Certificate, PrivateKey), Error> {
+        // Generate Private Key
+        let private_key =
+            RsaPrivateKey::new(&mut secure_rng()?, 2048).expect("failed to generate private key");
+        let private_key_der = private_key
+            .to_pkcs8_der()
+            .expect("failed to convert private key into der");
+
+        // Generate Certificate
+        let public_key = private_key.to_public_key();
+
+        let serial_number = SerialNumber::from(1u32);
+        let validity = Validity::from_now(Duration::from_secs(60 * 60 * 24 * 365))
+            .expect("invalid certificate validity");
+        // This is a valid subject
+        #[allow(clippy::unwrap_used)]
+        let subject =
+            Name::from_str("C=US,ST=CA,L=San Francisco,O=Example Corp,CN=example.com").unwrap();
+        let subject_public_key_info = spki::SubjectPublicKeyInfo::from_key(public_key)
+            .expect("failed to create public key info from public key");
+
+        let cert_signer = SigningKey::<Sha256>::new(private_key);
+
+        let certificate = CertificateBuilder::new(
+            Profile::Root,
+            serial_number,
+            validity,
+            subject,
+            subject_public_key_info,
+            &cert_signer,
+        )
+        .expect("failed to create certificate builder")
+        .build()
+        .expect("failed to build certificate");
+
+        Ok((
+            Certificate {
+                der: certificate
+                    .to_der()
+                    .expect("failed to convert certificate to der")
+                    .into(),
+            },
+            PrivateKey {
+                der: Bytes::copy_from_slice(private_key_der.as_bytes()),
+            },
+        ))
+    }
+
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
         let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der)
             .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;

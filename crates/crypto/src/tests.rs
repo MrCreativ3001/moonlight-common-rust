@@ -189,7 +189,10 @@ pub fn test_get_signature(provider: &CryptoProvider) {
             der: Bytes::from(Pem::from_str(certificate).unwrap().into_contents()),
         };
 
-        let signature = provider.signature_provider.signature(certificate).unwrap();
+        let signature = provider
+            .certificate_provider
+            .signature(certificate)
+            .unwrap();
 
         assert_eq!(
             signature.bitstring, expected_signature,
@@ -225,7 +228,7 @@ pub fn test_sign_data(provider: &CryptoProvider) {
     ];
 
     let signature = provider
-        .signature_provider
+        .certificate_provider
         .sign_data(private_key.as_ref(), &data)
         .unwrap();
 

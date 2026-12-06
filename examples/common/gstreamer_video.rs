@@ -4,8 +4,8 @@ use gstreamer::{
     prelude::{ElementExt, GstBinExtManual},
 };
 use gstreamer_app::AppSrc;
-use moonlight_common::stream::video::{
-    DecodeResult, VideoDecodeUnit, VideoDecoder, VideoFormat, VideoFormats, VideoSetup,
+use moonlight_common_types::video::{
+    DecodeResult, VideoDecoder, VideoFormat, VideoFormats, VideoSetup, frame::VideoFrame,
 };
 
 pub struct GStreamerVideoDecoder {
@@ -59,7 +59,7 @@ impl VideoDecoder for GStreamerVideoDecoder {
         self.pipeline.set_state(State::Playing);
     }
 
-    fn submit_decode_unit(&mut self, unit: VideoDecodeUnit<&[u8]>) -> DecodeResult {
+    fn submit_frame(&mut self, unit: VideoFrame<&[u8]>) -> DecodeResult {
         for buffer in unit.buffers {
             let mut gst_buffer = Buffer::with_size(buffer.data.len()).unwrap();
             {
@@ -67,7 +67,9 @@ impl VideoDecoder for GStreamerVideoDecoder {
 
                 buffer_mut.copy_from_slice(0, buffer.data).unwrap();
 
-                buffer_mut.set_pts(ClockTime::from_nseconds(unit.timestamp.as_nanos() as u64));
+                buffer_mut.set_pts(ClockTime::from_nseconds(
+                    unit.metadata.timestamp.as_nanos() as u64
+                ));
             }
             self.app_src.push_buffer(gst_buffer).unwrap();
         }

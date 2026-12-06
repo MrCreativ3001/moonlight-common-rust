@@ -4,9 +4,8 @@
 use std::{fs, net::IpAddr, path::Path, str::FromStr};
 
 use clap::Parser;
-use moonlight_common::http::{
-    ClientIdentifier, ClientSecret, DEFAULT_HTTP_PORT, DEFAULT_UNIQUE_ID, ServerIdentifier,
-};
+use moonlight_common_crypto::{Certificate, PrivateKey};
+use moonlight_common_types::http::{DEFAULT_HTTP_PORT, DEFAULT_UNIQUE_ID};
 use pem::Pem;
 use tokio::task::spawn_blocking;
 use tracing::Level;
@@ -73,9 +72,7 @@ pub fn init() {
         .init();
 }
 
-pub fn try_load_identity(
-    prefix: &str,
-) -> Option<(ClientIdentifier, ClientSecret, ServerIdentifier)> {
+pub fn try_load_identity(prefix: &str) -> Option<(Certificate, PrivateKey, Certificate)> {
     let key_path = format!("{}/{}_{}", EXAMPLE_DATA_DIR, prefix, KEY_FILE);
     let certificate_path = format!("{}/{}_{}", EXAMPLE_DATA_DIR, prefix, CERTIFICATE_FILE);
     let server_certificate_path = format!(
@@ -92,9 +89,9 @@ pub fn try_load_identity(
         let server_certificate = fs::read_to_string(&server_certificate_path).unwrap();
 
         Some((
-            ClientIdentifier::from_pem(Pem::from_str(&certificate).unwrap()),
-            ClientSecret::from_pem(Pem::from_str(&key).unwrap()),
-            ServerIdentifier::from_pem(Pem::from_str(&server_certificate).unwrap()),
+            Certificate::try_from(Pem::from_str(&certificate).unwrap()).unwrap(),
+            PrivateKey::try_from(Pem::from_str(&key).unwrap()).unwrap(),
+            Certificate::try_from(Pem::from_str(&server_certificate).unwrap()).unwrap(),
         ))
     } else {
         None
@@ -103,9 +100,9 @@ pub fn try_load_identity(
 
 pub fn save_identity(
     prefix: &str,
-    client_identifier: &ClientIdentifier,
-    client_secret: &ClientSecret,
-    server_identifier: &ServerIdentifier,
+    client_identifier: &Certificate,
+    client_secret: &PrivateKey,
+    server_identifier: &Certificate,
 ) {
     let key_path = format!("{}/{}_{}", EXAMPLE_DATA_DIR, prefix, KEY_FILE);
     let certificate_path = format!("{}/{}_{}", EXAMPLE_DATA_DIR, prefix, CERTIFICATE_FILE);
@@ -127,7 +124,7 @@ pub fn save_identity(
 
 pub async fn try_load_identity_async(
     prefix: &str,
-) -> Option<(ClientIdentifier, ClientSecret, ServerIdentifier)> {
+) -> Option<(Certificate, PrivateKey, Certificate)> {
     let prefix = prefix.to_string();
     spawn_blocking(move || try_load_identity(&prefix))
         .await
@@ -136,9 +133,9 @@ pub async fn try_load_identity_async(
 
 pub async fn save_identity_async(
     prefix: &str,
-    client_identifier: &ClientIdentifier,
-    client_secret: &ClientSecret,
-    server_identifier: &ServerIdentifier,
+    client_identifier: &Certificate,
+    client_secret: &PrivateKey,
+    server_identifier: &Certificate,
 ) {
     let client_identifier = client_identifier.clone();
     let client_secret = client_secret.clone();

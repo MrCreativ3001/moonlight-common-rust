@@ -20,7 +20,7 @@ pub struct CryptoProvider {
     pub aes_128_cbc_provider: &'static dyn Aes128CbcProvider,
     pub sha1_provider: &'static dyn Sha1Provider,
     pub sha256_provider: &'static dyn Sha256Provider,
-    pub signature_provider: &'static dyn SignatureProvider,
+    pub certificate_provider: &'static dyn CertificateProvider,
     pub tls_provider: &'static dyn TlsProvider,
     pub random_provider: &'static dyn RandomProvider,
 }
@@ -262,7 +262,9 @@ impl<Buf> Signature<Buf> {
     }
 }
 
-pub trait SignatureProvider: CryptoSafe {
+pub trait CertificateProvider: CryptoSafe {
+    fn generate_new_client_certificate(&self) -> Result<(Certificate, PrivateKey), Error>;
+
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error>;
 
     fn signature(&self, certificate: Certificate) -> Result<Signature, Error>;

@@ -14,9 +14,7 @@ use gstreamer::{
     prelude::{ElementExt, GstBinExtManual},
 };
 use gstreamer_app::AppSrc;
-use moonlight_common::stream::audio::{
-    AudioConfig, AudioDecoder, AudioFrame, OpusMultistreamConfig,
-};
+use moonlight_common_types::audio::{AudioConfig, AudioDecoder, AudioFrame, OpusMultistreamConfig};
 use tracing::{debug, info};
 
 pub struct GStreamerAudioDecoder {

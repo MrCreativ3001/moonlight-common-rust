@@ -303,7 +303,7 @@ impl ClientPairing {
 
                 let server_signature = &response.server_pairing_secret[16..];
 
-                match self.crypto_provider.signature_provider.verify_signature(
+                match self.crypto_provider.certificate_provider.verify_signature(
                     server_certificate.as_ref(),
                     Signature {
                         bitstring: server_signature,
@@ -330,7 +330,7 @@ impl ClientPairing {
                 expected_response.extend_from_slice(
                     &self
                         .crypto_provider
-                        .signature_provider
+                        .certificate_provider
                         .signature(server_certificate.clone())?
                         .bitstring,
                 );
@@ -459,7 +459,7 @@ impl ClientPairing {
                 challenge_response.extend_from_slice(
                     &self
                         .crypto_provider
-                        .signature_provider
+                        .certificate_provider
                         .signature(self.client_certificate.clone())?
                         .bitstring,
                 );
@@ -503,7 +503,7 @@ impl ClientPairing {
                 client_pairing_secret.extend_from_slice(
                     &self
                         .crypto_provider
-                        .signature_provider
+                        .certificate_provider
                         .sign_data(self.client_private_key.as_ref(), &self.secret)?,
                 );
 

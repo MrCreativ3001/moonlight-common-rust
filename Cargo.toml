@@ -58,6 +58,7 @@ license.workspace = true
 
 [dependencies]
 moonlight-common-types.workspace = true
+moonlight-common-proto.workspace = true
 moonlight-common-crypto.workspace = true
 
 moonlight-common-rustcrypto = { workspace = true, optional = true }
@@ -97,6 +98,9 @@ gstreamer-app = { version = "0.25.0" }
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
 venator = { version = "1.1.0" }
+
+# Other
+pem.workspace = true
 
 # openssl version above this version don't compile in cross-rs (x86_64-pc-windows-gnu)
 # See https://github.com/openssl/openssl/issues/29818

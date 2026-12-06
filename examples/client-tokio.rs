@@ -3,8 +3,22 @@
 use std::{pin::pin, sync::Arc, time::Duration};
 
 use clap::Parser;
-use moonlight_common::{crypto::rustcrypto, tokio::MoonlightClient, types::http::pair::PairPin};
-use moonlight_common_types::video::VideoCapabilities;
+use moonlight_common::{
+    crypto::rustcrypto,
+    tokio::{MoonlightClient, MoonlightStreamEvent},
+    types::http::pair::PairPin,
+};
+use moonlight_common_proto::stream::{
+    audio::stream::AudioStreamEvent,
+    control::{input_batcher::ClientInputEvent, stream::ControlStreamEvent},
+    video::stream::VideoStreamEvent,
+};
+use moonlight_common_types::{
+    audio::{AudioConfig, AudioDecoder},
+    connection::{EncryptionFlags, MoonlightStreamSettings, StreamingConfig},
+    control::{ActiveGamepads, packet::ControlPacket},
+    video::{ColorRange, ColorSpace, VideoCapabilities, VideoDecoder, VideoFormats},
+};
 use tokio::{
     select,
     time::{interval, sleep},
@@ -29,7 +43,7 @@ async fn main() {
     } = Args::parse();
 
     // Create a new client that'll use the [TokioClient] in the background to make requests
-    let client = MoonlightClient::new(
+    let mut client = MoonlightClient::new(
         address.to_string(),
         port,
         Some(unique_id),
@@ -45,7 +59,6 @@ async fn main() {
             // Set already existing identity identity
             client
                 .set_identity(client_identifier, client_secret, server_identifier)
-                .await
                 .unwrap();
         }
         None => {
@@ -53,29 +66,37 @@ async fn main() {
             info!("Initializing pairing");
 
             // Generate new identity
-            let (client_identifier, client_secret) = todo!();
+            let (client_certificate, client_private_key) = rustcrypto::CRYPTO_PROVIDER
+                .certificate_provider
+                .generate_new_client_certificate()
+                .unwrap();
 
             // Pair to sunshine server and print a message
             // This device name doesn't get used (i think), the default is "roth"
             let device_name = "roth".to_string();
 
             // Generate new pin
-            let pin = todo!();
+            let pin = PairPin::new(0, 1, 2, 3).unwrap();
 
             info!("Enter the pin {pin} for the host \"{address}\" to pair.");
 
             client
-                .pair(&client_identifier, &client_secret, device_name, pin)
+                .pair(
+                    client_certificate.clone(),
+                    client_private_key.clone(),
+                    device_name,
+                    pin,
+                )
                 .await
                 .unwrap();
 
-            let (_, _, server_identifier) = client.identity().await.unwrap();
+            let (_, _, server_identifier) = client.identity().unwrap();
 
             // Save identity and server identifier
             save_identity_async(
                 &address.to_string(),
-                &client_identifier,
-                &client_secret,
+                &client_certificate,
+                &client_private_key,
                 &server_identifier,
             )
             .await;
@@ -117,11 +138,12 @@ async fn main() {
 
     // Adjust the settings for the host, required because older hosts might not support some settings
     // This can fail if the host doesn't support some configuration detail
+    let info = client.server_info().await.unwrap();
     settings
         .adjust_for_server(
-            client.version().await.unwrap(),
-            &client.gfe_version().await.unwrap(),
-            client.server_codec_mode_support().await.unwrap(),
+            info.app_version,
+            &info.gfe_version,
+            info.server_codec_mode_support,
         )
         .unwrap();
 
@@ -133,7 +155,7 @@ async fn main() {
 
     // -- Start Stream
     // Initialize the starting phase on the server
-    let stream = client
+    let mut stream = client
         .start_stream(settings, VideoCapabilities::default(), app.id)
         .await
         .unwrap();
@@ -199,7 +221,7 @@ async fn main() {
                             video_decoder.start();
                         }
 
-                        video_decoder.submit_decode_unit(frame.as_ref().into_decode_unit());
+                        video_decoder.submit_frame(frame.as_slice());
                     }
                     MoonlightStreamEvent::Video(VideoStreamEvent::SignalIdr) => {
                         let _ = stream.send_raw(ControlPacket::RequestIdr);

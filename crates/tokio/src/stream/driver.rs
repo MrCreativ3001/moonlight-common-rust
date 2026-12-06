@@ -19,7 +19,7 @@ use tokio::{
     task::JoinHandle,
     time::{Instant, Sleep, sleep_until},
 };
-use tracing::{Instrument, debug, debug_span, warn};
+use tracing::{Instrument, debug, debug_span, trace_span, warn};
 
 #[cfg(test)]
 #[path = "driver_tests.rs"]
@@ -310,7 +310,7 @@ where
                     }
                 }
             }
-            .instrument(debug_span!("remote driver: {name}")),
+            .instrument(trace_span!("remote driver: {name}")),
         );
 
         Ok(Self { receiver, handle })
