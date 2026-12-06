@@ -1,7 +1,6 @@
 use std::{
     io::{Cursor, Read, Write},
     marker::PhantomData,
-    net::{IpAddr, Ipv4Addr},
     sync::Arc,
 };
 
@@ -62,8 +61,8 @@ where
             .build()
             .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
-        // TODO: use server name
-        let server_name = ServerName::IpAddress(IpAddr::V4(Ipv4Addr::new(0, 0, 0, 0)).into());
+        let server_name = ServerName::try_from(server_name.to_string())
+            .map_err(|err| Error::Other(err.into()))?;
         let server_verifier = NoServerNameVerification::new(server_verifier, server_name.clone());
 
         let client_certificate = CertificateDer::from_slice(&client_certificate.der).into_owned();
@@ -78,6 +77,8 @@ where
             .with_custom_certificate_verifier(Arc::new(server_verifier))
             .with_client_auth_cert(vec![client_certificate], client_private_key)
             .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;
+
+        config.alpn_protocols = vec![b"http/1.1".to_vec()];
 
         // Disable resumption, Sunshine cannot handle them
         config.resumption = Resumption::disabled();
