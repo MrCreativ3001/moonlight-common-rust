@@ -13,15 +13,14 @@ members = [
     #"bindings",
     #"bindings/uniffi-bindgen",
 ]
-default-members = ["./"]
 
 [workspace.dependencies]
 moonlight-common-internal = { path = "crates/internal", default-features = false }
 moonlight-common-types = { path = "crates/types", default-features = false }
-moonlight-common-crypto = { path = "crates/crypto" }
-moonlight-common-rustcrypto = { path = "crates/rustcrypto" }
+moonlight-common-crypto = { path = "crates/crypto", default-features = false }
+moonlight-common-rustcrypto = { path = "crates/rustcrypto", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
-moonlight-common-tokio = { path = "crates/tokio" }
+moonlight-common-tokio = { path = "crates/tokio", default-features = false }
 moonlight-common-sys = { path = "crates/moonlight-common-sys" }
 moonlight-common = { path = "./", default-features = false }
 
@@ -68,16 +67,18 @@ moonlight-common-tokio = { workspace = true, optional = true }
 sdp-types = "0.1.8"
 
 [features]
-default = ["tokio", "rustcrypto"]
+default = ["tokio", "rustcrypto", "rustcrypto-rustls-ring"]
 
-serde = []
+serde = ["moonlight-common-types/serde"]
 
 # Different io implementations
 tokio = ["dep:moonlight-common-tokio"]
 
 # Crypto implementations
-openssl = []
 rustcrypto = ["dep:moonlight-common-rustcrypto"]
+rustcrypto-rustls-ring = ["moonlight-common-rustcrypto/rustls-ring"]
+
+openssl = []
 
 [lints]
 workspace = true

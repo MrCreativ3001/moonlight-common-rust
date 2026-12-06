@@ -11,8 +11,6 @@ pub mod __tests;
 
 pub mod disabled;
 
-// TODO: switch to in place encryption?
-
 pub type SharedCryptoProvider = &'static CryptoProvider;
 
 #[derive(Debug, Clone, Copy)]

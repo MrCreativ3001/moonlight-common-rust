@@ -1,4 +1,5 @@
 use std::{
+    future::poll_fn,
     io,
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     pin::Pin,
@@ -13,6 +14,9 @@ use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 use tokio::{
     io::ReadBuf,
     net::UdpSocket,
+    spawn,
+    sync::mpsc::{self, Receiver},
+    task::JoinHandle,
     time::{Instant, Sleep, sleep_until},
 };
 use tracing::{Instrument, debug, debug_span, warn};
@@ -265,4 +269,81 @@ pub fn new_udp_socket(
     }
 
     Ok(socket.into())
+}
+
+pub struct RemoteStreamDriver<Stream>
+where
+    Stream: UdpStream,
+{
+    receiver: Receiver<Result<Stream::Event, Error>>,
+    handle: JoinHandle<()>,
+}
+
+impl<Stream> RemoteStreamDriver<Stream>
+where
+    Stream: UdpStream + 'static,
+{
+    pub async fn new(name: &'static str, base_time: Instant, stream: Stream) -> Result<Self, Error>
+    where
+        Stream: Send,
+        Stream::Event: Send,
+    {
+        let mut stream = StreamDriver::new(name, base_time, stream).await?;
+
+        let (sender, receiver) = mpsc::channel(20);
+
+        let handle = spawn(
+            async move {
+                loop {
+                    match stream.drive().await {
+                        Ok(value) => match sender.send(Ok(value)).await {
+                            Ok(_) => {}
+                            Err(_) => {
+                                warn!("failed to send event to main thread");
+                                break;
+                            }
+                        },
+                        Err(err) => {
+                            let _ = sender.send(Err(err)).await;
+                            break;
+                        }
+                    }
+                }
+            }
+            .instrument(debug_span!("remote driver: {name}")),
+        );
+
+        Ok(Self { receiver, handle })
+    }
+
+    pub async fn drive(&mut self) -> Result<Stream::Event, Error> {
+        match self.receiver.recv().await {
+            None => {
+                let result = poll_fn(|cx| match Pin::new(&mut self.handle).poll(cx) {
+                    Poll::Ready(res) => Poll::Ready(Some(res)),
+                    Poll::Pending => Poll::Ready(None),
+                })
+                .await;
+
+                match result {
+                    Some(Err(err)) => Err(Error::ThreadPanic(err.to_string())),
+                    Some(_) | None => Err(Error::Other(
+                        "failed to poll remote driver because the remote task closed the sender"
+                            .to_string()
+                            .into(),
+                    )),
+                }
+            }
+            Some(value) => value,
+        }
+    }
+}
+
+impl<Stream> Drop for RemoteStreamDriver<Stream>
+where
+    Stream: UdpStream,
+{
+    fn drop(&mut self) {
+        self.handle.abort();
+    }
 }

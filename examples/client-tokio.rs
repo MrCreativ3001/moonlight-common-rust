@@ -4,6 +4,7 @@ use std::{pin::pin, sync::Arc, time::Duration};
 
 use clap::Parser;
 use moonlight_common::{crypto::rustcrypto, tokio::MoonlightClient, types::http::pair::PairPin};
+use moonlight_common_types::video::VideoCapabilities;
 use tokio::{
     select,
     time::{interval, sleep},
@@ -131,31 +132,11 @@ async fn main() {
     let mut video_decoder = GStreamerVideoDecoder::new().unwrap();
 
     // -- Start Stream
-    // Generate an aes key and aes iv
-    let aes_key = AesKey::new_random(&crypto_backend).unwrap();
-    let aes_iv = AesIv::new_random(&crypto_backend).unwrap();
-
     // Initialize the starting phase on the server
-    let config = client
-        .start_stream(
-            app.id,
-            &settings,
-            aes_key,
-            aes_iv,
-            MoonlightStreamSetup::launch_query_parameters(),
-        )
+    let stream = client
+        .start_stream(settings, VideoCapabilities::default(), app.id)
         .await
         .unwrap();
-
-    // Transition from the starting phase into the streaming phase
-    let mut stream = MoonlightStream::connect(
-        config,
-        settings,
-        Arc::new(crypto_backend),
-        VideoCapabilities::default(),
-    )
-    .await
-    .unwrap();
 
     // Setup the decoders
     // TODO: how to get the audio_config?

@@ -29,7 +29,7 @@ use tokio::{
 };
 use tracing::{Level, debug, info, instrument, warn};
 
-use crate::stream::driver::StreamDriver;
+use crate::stream::driver::{RemoteStreamDriver, StreamDriver};
 
 mod driver;
 
@@ -61,8 +61,8 @@ pub struct MoonlightStream {
     host_features: HostFeatures,
     audio_setup: OpusMultistreamConfig,
     video_setup: VideoSetup,
-    audio_stream: StreamDriver<AudioStream>,
-    video_stream: StreamDriver<VideoStream>,
+    audio_stream: RemoteStreamDriver<AudioStream>,
+    video_stream: RemoteStreamDriver<VideoStream>,
     control_stream: StreamDriver<ControlStream>,
     foundation_mic_stream: Option<StreamDriver<FoundationMicStream>>,
 }
@@ -188,8 +188,8 @@ impl MoonlightStream {
 
         debug!("binding all streams");
         let (audio_stream, video_stream, mut control_stream, foundation_mic_stream) = try_join!(
-            StreamDriver::new("audio", base_time, audio_stream.expect("audio stream")),
-            StreamDriver::new("video", base_time, video_stream.expect("video stream")),
+            RemoteStreamDriver::new("audio", base_time, audio_stream.expect("audio stream")),
+            RemoteStreamDriver::new("video", base_time, video_stream.expect("video stream")),
             StreamDriver::new(
                 "control",
                 base_time,
