@@ -8,10 +8,12 @@ members = [
     "crates/proto",
     "crates/moonlight-common-sys",
     "crates/crypto",
-    "crates/rustcrypto", "crates/tokio",
+    "crates/rustcrypto",
+    "crates/tokio",
     #"bindings",
     #"bindings/uniffi-bindgen",
 ]
+default-members = ["./"]
 
 [workspace.dependencies]
 moonlight-common-internal = { path = "crates/internal", default-features = false }
@@ -19,6 +21,7 @@ moonlight-common-types = { path = "crates/types", default-features = false }
 moonlight-common-crypto = { path = "crates/crypto" }
 moonlight-common-rustcrypto = { path = "crates/rustcrypto" }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
+moonlight-common-tokio = { path = "crates/tokio" }
 moonlight-common-sys = { path = "crates/moonlight-common-sys" }
 moonlight-common = { path = "./", default-features = false }
 
@@ -55,84 +58,26 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
-bitflags = "2.9.1"
-num = "0.4.3"
-num-derive = "0.4.2"
-num-traits = "0.2.19"
+moonlight-common-types.workspace = true
+moonlight-common-crypto.workspace = true
 
-tracing.workspace = true
-thiserror.workspace = true
-
-uuid.workspace = true
-hex.workspace = true
-pem.workspace = true
-form_urlencoded = "1.2.2"
-smallvec = "1.15.1"
-bytes = "1.12.0"
-
-serde = { workspace = true, optional = true }
-
-# Stream c
-moonlight-common-sys = { workspace = true, optional = true }
-
-# Stream Std / Tokio
-socket2 = { version = "0.6.5", optional = true }
-
-# Stream Tokio
-tokio = { version = "1.52.3", default-features = false, features = [
-    "io-util",
-    "net",
-    "sync",
-    "time",
-    "macros",
-], optional = true }
-pin-project-lite = "0.2"
-
-# -- Request clients
-http = { version = "1.5.0", default-features = false, features = [
-    "std",
-], optional = true }
-httparse = { version = "1.10.0", default-features = false, features = [
-    "std",
-], optional = true }
-
-# -- Crypto Backends
-# OpenSSL
-openssl = { workspace = true, optional = true }
-
+moonlight-common-rustcrypto = { workspace = true, optional = true }
+moonlight-common-tokio = { workspace = true, optional = true }
 
 # Webrtc
 sdp-types = "0.1.8"
 
 [features]
-default = ["std", "rustcrypto"]
+default = ["tokio", "rustcrypto"]
 
-serde = ["dep:serde"]
+serde = []
 
-# Different "runtimes"
-std = [
-    "dep:socket2",
-    # Https
-    "dep:http",
-    "dep:httparse",
-]
-tokio = [
-    "dep:tokio",
-    "dep:socket2",
-    # Https
-    "dep:http",
-    "dep:httparse",
-]
-
-# Stream implementations
-stream-c = ["dep:moonlight-common-sys"]
+# Different io implementations
+tokio = ["dep:moonlight-common-tokio"]
 
 # Crypto implementations
-openssl = ["dep:openssl"]
-rustcrypto = []
-
-# Logs sensitive information: e.g. private keys and sensitive values used in encryption / decryption
-__tracing_sensitive = []
+openssl = []
+rustcrypto = ["dep:moonlight-common-rustcrypto"]
 
 [lints]
 workspace = true
@@ -148,6 +93,7 @@ gstreamer = { version = "0.25.1" }
 gstreamer-app = { version = "0.25.0" }
 
 # For testing: very nice logging
+tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
 venator = { version = "1.1.0" }
 

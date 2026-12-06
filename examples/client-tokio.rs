@@ -3,29 +3,7 @@
 use std::{pin::pin, sync::Arc, time::Duration};
 
 use clap::Parser;
-use moonlight_common::{
-    crypto::rustcrypto::RustCryptoBackend,
-    high::tokio::MoonlightHost,
-    http::{
-        client::tokio::TokioClient,
-        pair::{PairPin, PairingCryptoBackend},
-    },
-    stream::{
-        AesIv, AesKey, EncryptionFlags, MoonlightStreamSettings, StreamingConfig,
-        audio::{AudioConfig, AudioDecoder},
-        control::ActiveGamepads,
-        proto::{
-            MoonlightStreamSetup,
-            audio::stream::AudioStreamEvent,
-            control::{
-                input_batcher::ClientInputEvent, packet::ControlPacket, stream::ControlStreamEvent,
-            },
-            video::stream::VideoStreamEvent,
-        },
-        tokio::{MoonlightStream, MoonlightStreamEvent},
-        video::{ColorRange, ColorSpace, VideoCapabilities, VideoDecoder, VideoFormats},
-    },
-};
+use moonlight_common::{crypto::rustcrypto, tokio::MoonlightClient, types::http::pair::PairPin};
 use tokio::{
     select,
     time::{interval, sleep},
@@ -50,11 +28,13 @@ async fn main() {
     } = Args::parse();
 
     // Create a new client that'll use the [TokioClient] in the background to make requests
-    let client =
-        MoonlightHost::<TokioClient>::new(address.to_string(), port, Some(unique_id)).unwrap();
-
-    // Create a Crypto Backend
-    let crypto_backend = RustCryptoBackend;
+    let client = MoonlightClient::new(
+        address.to_string(),
+        port,
+        Some(unique_id),
+        &rustcrypto::CRYPTO_PROVIDER,
+    )
+    .unwrap();
 
     // Try to get existing identity
     match try_load_identity_async(&address.to_string()).await {
@@ -72,26 +52,19 @@ async fn main() {
             info!("Initializing pairing");
 
             // Generate new identity
-            let (client_identifier, client_secret) =
-                crypto_backend.generate_client_identity().unwrap();
+            let (client_identifier, client_secret) = todo!();
 
             // Pair to sunshine server and print a message
             // This device name doesn't get used (i think), the default is "roth"
             let device_name = "roth".to_string();
 
             // Generate new pin
-            let pin = PairPin::new_random(&crypto_backend).unwrap();
+            let pin = todo!();
 
             info!("Enter the pin {pin} for the host \"{address}\" to pair.");
 
             client
-                .pair(
-                    &client_identifier,
-                    &client_secret,
-                    device_name,
-                    pin,
-                    crypto_backend.clone(),
-                )
+                .pair(&client_identifier, &client_secret, device_name, pin)
                 .await
                 .unwrap();
 
