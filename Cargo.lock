@@ -1034,6 +1034,7 @@ dependencies = [
  "smallvec",
  "thiserror",
  "tracing",
+ "tracing-subscriber",
  "uuid",
 ]
 

@@ -310,7 +310,7 @@ where
                     }
                 }
             }
-            .instrument(trace_span!("remote driver: {name}")),
+            .instrument(trace_span!("remote driver")),
         );
 
         Ok(Self { receiver, handle })

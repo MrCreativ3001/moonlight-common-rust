@@ -116,10 +116,6 @@ impl TlsConnection for TlsConnectionImpl {
             .write_tls(&mut bytes)
             .map_err(|err| Error::Other(Box::new(err)))?;
 
-        self.inner
-            .process_new_packets()
-            .map_err(|err| Error::Other(Box::new(err)))?;
-
         Ok(len)
     }
 
@@ -136,10 +132,6 @@ impl TlsConnection for TlsConnectionImpl {
         Ok(len)
     }
     fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
-        self.inner
-            .process_new_packets()
-            .map_err(|err| Error::Other(Box::new(err)))?;
-
         let len = match self.inner.reader().read(bytes) {
             Ok(value) => value,
             Err(err) if err.kind() == io::ErrorKind::WouldBlock => 0,

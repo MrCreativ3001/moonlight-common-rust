@@ -37,19 +37,13 @@ pub const SERVER_CERTIFICATE_FILE: &str = "server_certificate.pem";
 
 pub fn init() {
     // Init tracing
-    let audio_directive: Directive = "moonlight_common::stream::proto::audio=debug"
-        .parse()
-        .unwrap();
-    let video_directive: Directive = "moonlight_common::stream::proto::video=debug"
-        .parse()
-        .unwrap();
-    let control_directive: Directive = "moonlight_common::stream::proto::control=debug"
+    let audio_directive: Directive = "moonlight_common_proto::audio=debug".parse().unwrap();
+    let video_directive: Directive = "moonlight_common_proto::video=debug".parse().unwrap();
+    let control_directive: Directive = "moonlight_common_proto::stream::control=debug"
         .parse()
         .unwrap();
     let std: Directive = "moonlight_common::stream::std=debug".parse().unwrap();
     let tokio: Directive = "moonlight_common::stream::tokio=debug".parse().unwrap();
-    let ureq_proto: Directive = "ureq_proto=debug".parse().unwrap();
-    let ureq: Directive = "ureq=debug".parse().unwrap();
 
     let venator = Venator::default();
 
@@ -65,9 +59,7 @@ pub fn init() {
                 .add_directive(video_directive)
                 .add_directive(control_directive)
                 .add_directive(std)
-                .add_directive(tokio)
-                .add_directive(ureq_proto)
-                .add_directive(ureq),
+                .add_directive(tokio),
         )
         .init();
 }
@@ -111,9 +103,9 @@ pub fn save_identity(
         EXAMPLE_DATA_DIR, prefix, SERVER_CERTIFICATE_FILE
     );
 
-    let certificate = client_identifier.to_pem().to_string();
-    let key = client_secret.to_pem().to_string();
-    let server_certificate = server_identifier.to_pem().to_string();
+    let certificate = Pem::new("CERTIFICATE", client_identifier.der.to_vec()).to_string();
+    let key = Pem::new("PRIVATE KEY", client_secret.der.to_vec()).to_string();
+    let server_certificate = Pem::new("CERTIFICATE", server_identifier.der.to_vec()).to_string();
 
     fs::create_dir_all(EXAMPLE_DATA_DIR).unwrap();
 

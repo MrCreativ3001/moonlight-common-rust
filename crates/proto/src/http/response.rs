@@ -5,7 +5,7 @@ use http::{HeaderName, HeaderValue, Response, StatusCode};
 use moonlight_common_types::error::Error;
 use tracing::{Level, debug, instrument, trace, warn};
 
-#[instrument(level = Level::TRACE, ret)]
+#[instrument(level = Level::TRACE, skip(buffer), fields(buffer_len = buffer.len()), ret)]
 pub fn parse_response(
     buffer: &[u8],
     response_finished: bool,

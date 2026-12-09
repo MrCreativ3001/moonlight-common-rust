@@ -37,6 +37,7 @@ rusty_enet = "0.4.0"
 
 [dev-dependencies]
 moonlight-common-rustcrypto.workspace = true
+tracing-subscriber.workspace = true
 
 [lints]
 workspace = true

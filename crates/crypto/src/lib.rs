@@ -13,7 +13,7 @@ pub mod disabled;
 
 pub type SharedCryptoProvider = &'static CryptoProvider;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct CryptoProvider {
     pub aes_128_provider: &'static dyn Aes128Provider,
     pub aes_128_gcm_provider: &'static dyn Aes128GcmProvider,
@@ -23,6 +23,12 @@ pub struct CryptoProvider {
     pub certificate_provider: &'static dyn CertificateProvider,
     pub tls_provider: &'static dyn TlsProvider,
     pub random_provider: &'static dyn RandomProvider,
+}
+
+impl Debug for CryptoProvider {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CryptoProvider").finish_non_exhaustive()
+    }
 }
 
 pub trait CryptoSafe: Sync + Send + Debug {}
@@ -159,7 +165,7 @@ pub trait Sha256Provider: CryptoSafe {
 }
 
 /// A DER-encoded X.509 certificate.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Certificate<Buf = Bytes> {
     pub der: Buf,
 }
@@ -198,6 +204,13 @@ impl<Buf> Certificate<Buf> {
         Certificate {
             der: self.der.as_ref(),
         }
+    }
+}
+
+impl Debug for Certificate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Certificate").finish_non_exhaustive()?;
+        Ok(())
     }
 }
 

@@ -85,7 +85,7 @@ where
 
     let mut read_buffer = [0; RW_BUFFER];
 
-    let mut write_range = 0..0;
+    let mut write_len = 0;
     let mut write_buffer = [0; RW_BUFFER];
 
     let mut client = match auth {
@@ -102,9 +102,8 @@ where
     };
 
     let err = loop {
-        if write_range.is_empty() {
-            let len = client.poll_write(&mut write_buffer)?;
-            write_range = 0..len;
+        if write_len != write_buffer.len() {
+            write_len += client.poll_write(&mut write_buffer[write_len..])?;
         }
 
         if let Some(response) = poll_fn(&mut client)? {
@@ -126,11 +125,10 @@ where
                     Err(err) => break err,
                 };
 
-                client.handle_read(&read_buffer[..len])?;
+                assert_eq!(client.handle_read(&read_buffer[0..len])?, len);
             },
 
-            result = writer.write(&write_buffer[write_range.clone()]),
-                if !write_range.is_empty() => {
+            result = writer.write(&write_buffer[0..write_len]), if write_len > 0 => {
                 let len = match result {
                     Ok(0) => {
                         break std::io::Error::new(
@@ -142,7 +140,8 @@ where
                     Err(err) => break err,
                 };
 
-                write_range = (write_range.start + len)..write_range.end;
+                write_buffer.copy_within(len..write_len, 0);
+                write_len -= len;
             }
         }
     };

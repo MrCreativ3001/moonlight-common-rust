@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use std::{pin::pin, sync::Arc, time::Duration};
+use std::{pin::pin, time::Duration};
 
 use clap::Parser;
 use moonlight_common::{

@@ -59,8 +59,13 @@ where
     ) -> Result<Self, Error> {
         let plaintext_request = create_request::<E>(true, hostport, client_info, &request)?;
 
+        let host = hostport
+            .split_once(":")
+            .map(|(host, _port)| host)
+            .unwrap_or(hostport);
+
         let tls = crypto_provider.tls_provider.new_client(
-            hostport,
+            host,
             client_certificate,
             client_private_key,
             server_certificate,
@@ -75,15 +80,24 @@ where
         })
     }
 
+    #[instrument(level = Level::TRACE, skip_all, fields(len = data.len()))]
     pub fn handle_read(&mut self, data: &[u8]) -> Result<usize, Error> {
         if let Some(tls) = &mut self.tls {
-            let len = tls.write_tls(data)?;
+            let mut len = 0;
+            loop {
+                let add_len = tls.write_tls(&data[len..])?;
+                len += add_len;
 
-            // Try to read new plaintext
-            let mut buffer = [0; 1024];
-            let plaintext_len = tls.read_plaintext(&mut buffer)?;
-            self.plaintext_response
-                .extend_from_slice(&buffer[0..plaintext_len]);
+                // Try to read new plaintext
+                let mut buffer = [0; 1024];
+                let plaintext_len = tls.read_plaintext(&mut buffer)?;
+                self.plaintext_response
+                    .extend_from_slice(&buffer[0..plaintext_len]);
+
+                if add_len == 0 || data.len() == len {
+                    break;
+                }
+            }
 
             Ok(len)
         } else {
@@ -91,14 +105,24 @@ where
             Ok(data.len())
         }
     }
+
+    #[instrument(level = Level::TRACE, skip_all, ret)]
     pub fn poll_write(&mut self, data: &mut [u8]) -> Result<usize, Error> {
         if let Some(tls) = &mut self.tls {
-            let len = tls.read_tls(data)?;
+            let mut len = 0;
+            loop {
+                // Try to push new plaintext
+                if !self.plaintext_request.is_empty() {
+                    let plaintext_len = tls.write_plaintext(&self.plaintext_request)?;
+                    self.plaintext_request.drain(0..plaintext_len);
+                }
 
-            // Try to push new plaintext
-            if !self.plaintext_request.is_empty() {
-                let plaintext_len = tls.write_plaintext(&self.plaintext_request)?;
-                self.plaintext_request.drain(0..plaintext_len);
+                let add_len = tls.read_tls(&mut data[len..])?;
+                len += add_len;
+
+                if add_len == 0 {
+                    break;
+                }
             }
 
             Ok(len)
@@ -112,6 +136,7 @@ where
         }
     }
 
+    #[instrument(level = Level::TRACE, skip_all)]
     pub fn handle_disconnect(&mut self) -> Result<(), Error> {
         self.disconnected = true;
         Ok(())

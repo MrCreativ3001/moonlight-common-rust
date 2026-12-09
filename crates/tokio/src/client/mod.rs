@@ -24,7 +24,7 @@ use moonlight_common_types::{
     video::VideoCapabilities,
 };
 use tokio::{select, time::sleep};
-use tracing::warn;
+use tracing::{Level, instrument, warn};
 
 use crate::stream::MoonlightStream;
 
@@ -242,6 +242,7 @@ impl MoonlightClient {
         Ok(())
     }
 
+    #[instrument(level = Level::DEBUG, skip_all, ret)]
     async fn require_https_hostport(&mut self) -> Result<String, Error> {
         if let Some((_, cache)) = &self.cache_info {
             return Ok(format!("{}:{}", self.address, cache.https_port));
@@ -270,6 +271,7 @@ impl MoonlightClient {
     }
 
     // TODO: maybe make a seperate ServerInfo struct so that we don't need to return a http response
+    #[instrument(level = Level::DEBUG, skip_all)]
     pub async fn server_info(&mut self) -> Result<ServerInfoResponse, Error> {
         if let Some((was_authenticated, info)) = &self.cache_info {
             // Only return the cache if:
@@ -282,7 +284,7 @@ impl MoonlightClient {
             // Try to upgrade the cache to an authenticated version (fallthrough)
         }
 
-        let hostport = if self.auth.is_some() {
+        let hostport = if self.auth.is_none() {
             self.http_address()
         } else {
             self.require_https_hostport().await?
@@ -301,6 +303,7 @@ impl MoonlightClient {
         }
     }
 
+    #[instrument(level = Level::DEBUG, skip_all)]
     pub async fn app_list(&mut self) -> Result<Vec<App>, Error> {
         if let Some(apps) = &self.cache_apps {
             return Ok(apps.clone());
@@ -426,6 +429,7 @@ impl MoonlightClient {
         Ok(stream)
     }
 
+    #[instrument(level = Level::DEBUG, skip_all)]
     pub async fn cancel(&mut self) -> Result<bool, Error> {
         let hostport = self.require_https_hostport().await?;
 
