@@ -1,5 +1,5 @@
 use std::{
-    io::{Cursor, Read, Write},
+    io::{self, Cursor, Read, Write},
     marker::PhantomData,
     sync::Arc,
 };
@@ -103,6 +103,10 @@ impl TlsConnection for TlsConnectionImpl {
             .write(bytes)
             .map_err(|err| Error::Other(Box::new(err)))?;
 
+        self.inner
+            .process_new_packets()
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
         Ok(len)
     }
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
@@ -110,6 +114,10 @@ impl TlsConnection for TlsConnectionImpl {
         let len = self
             .inner
             .write_tls(&mut bytes)
+            .map_err(|err| Error::Other(Box::new(err)))?;
+
+        self.inner
+            .process_new_packets()
             .map_err(|err| Error::Other(Box::new(err)))?;
 
         Ok(len)
@@ -128,11 +136,15 @@ impl TlsConnection for TlsConnectionImpl {
         Ok(len)
     }
     fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
-        let len = self
-            .inner
-            .reader()
-            .read(bytes)
+        self.inner
+            .process_new_packets()
             .map_err(|err| Error::Other(Box::new(err)))?;
+
+        let len = match self.inner.reader().read(bytes) {
+            Ok(value) => value,
+            Err(err) if err.kind() == io::ErrorKind::WouldBlock => 0,
+            Err(err) => return Err(Error::Other(err.into())),
+        };
 
         Ok(len)
     }

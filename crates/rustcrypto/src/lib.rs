@@ -190,11 +190,13 @@ impl Aes128CbcProvider for Aes128CbcImpl {
             ));
         }
 
-        let cipher = Encryptor::<Aes128>::new_from_slices(key, iv).unwrap();
+        let cipher = Encryptor::<Aes128>::new_from_slices(key, iv)
+            .expect("invalid aes cbc key or iv length");
 
         let output = cipher
             .encrypt_padded_inout_mut::<Pkcs7>(
-                InOutBufReserved::from_mut_slice(data, in_len).unwrap(),
+                InOutBufReserved::from_mut_slice(data, in_len)
+                    .expect("in_len is bigger than data.len()"),
             )
             .expect("failed to encrypt aes cbc");
 
@@ -206,7 +208,8 @@ impl Aes128CbcProvider for Aes128CbcImpl {
         iv: &[u8],
         data: &mut [u8],
     ) -> Result<usize, Error> {
-        let cipher = Decryptor::<Aes128>::new_from_slices(key, iv).unwrap();
+        let cipher = Decryptor::<Aes128>::new_from_slices(key, iv)
+            .expect("invalid aes cbc key or iv length");
 
         let output = cipher
             .decrypt_padded_inout_mut::<Pkcs7>(data.into())
@@ -332,7 +335,8 @@ impl CertificateProvider for CertificateImpl {
         verifying_key
             .verify(
                 data,
-                &rsa::pkcs1v15::Signature::try_from(signature.bitstring).unwrap(),
+                &rsa::pkcs1v15::Signature::try_from(signature.bitstring)
+                    .expect("Signature::try_from with bytes shouldn't fail"),
             )
             .map_err(|_| Error::DataVerificationFailed("failed to verify data with certificate"))?;
 
