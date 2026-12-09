@@ -30,6 +30,7 @@ use moonlight_common_types::{
             setup_control::{RtspSetupControlRequest, RtspSetupControlResponse},
             setup_video::{RtspSetupVideoRequest, RtspSetupVideoResponse},
         },
+        packet::DEFAULT_RTSP_PORT,
     },
     sdp::{
         client::{ClientSessionDescription, MoonlightFeatureFlags, SunshineEncryptionFlags},
@@ -83,9 +84,6 @@ pub(crate) mod fec;
 mod ip_addr;
 
 pub use sans_io_time::Instant;
-
-// TODO: move all defaults ports to some better location
-pub const DEFAULT_RTSP_PORT: u16 = 48010;
 
 #[derive(Debug, Error)]
 pub enum MoonlightStreamSetupError {

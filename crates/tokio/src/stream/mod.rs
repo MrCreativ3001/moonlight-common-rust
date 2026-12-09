@@ -1,7 +1,7 @@
 use moonlight_common_proto::{
     SharedCryptoProvider,
     stream::{
-        DEFAULT_RTSP_PORT, MoonlightStreamInput, MoonlightStreamSetup, MoonlightStreamSetupOutput,
+        MoonlightStreamInput, MoonlightStreamSetup, MoonlightStreamSetupOutput,
         audio::stream::{AudioStream, AudioStreamEvent},
         control::{
             input_batcher::ClientInputEvent,
@@ -17,6 +17,7 @@ use moonlight_common_types::{
     connection::{HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings},
     control::{EstimatedRttInfo, packet::ControlPacket},
     error::Error,
+    rtsp::packet::DEFAULT_RTSP_PORT,
     video::{VideoCapabilities, VideoSetup},
 };
 use std::{future::pending, io, pin::pin, time::Duration};
@@ -78,6 +79,8 @@ impl MoonlightStream {
         debug!(config = ?config, settings = ?settings, video_capabilities = ?video_capabilities, "stream connect");
 
         debug!(hostname = config.address, "resolving hostname");
+        // We are only using this the address from format! to look up the host
+        // -> We don't care about the port
         let Some(dns_lookup) = lookup_host(format!("{}:{}", config.address, DEFAULT_RTSP_PORT))
             .await?
             .next()

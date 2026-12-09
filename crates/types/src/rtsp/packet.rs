@@ -1,3 +1,7 @@
+/// References:
+/// - https://github.com/moonlight-stream/moonlight-common-c/blob/81cdfa05e980a706c86f153889ac557eff8be814/src/Connection.c#L277
+pub const DEFAULT_RTSP_PORT: u16 = 48010;
+
 // https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L92
 pub const ENCRYPTED_RTSP_BIT: u32 = 0x80000000;
 
