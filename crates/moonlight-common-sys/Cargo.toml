@@ -24,4 +24,4 @@ test = false
 doctest = false
 
 [lints]
-workspace = true
+rust.unused_dependencies = "allow"

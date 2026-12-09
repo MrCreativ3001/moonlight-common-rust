@@ -9,6 +9,7 @@ members = [
     "crates/moonlight-common-sys",
     "crates/crypto",
     "crates/rustcrypto",
+    "crates/openssl",
     "crates/tokio",
     #"bindings",
     #"bindings/uniffi-bindgen",
@@ -19,10 +20,10 @@ moonlight-common-internal = { path = "crates/internal", default-features = false
 moonlight-common-types = { path = "crates/types", default-features = false }
 moonlight-common-crypto = { path = "crates/crypto", default-features = false }
 moonlight-common-rustcrypto = { path = "crates/rustcrypto", default-features = false }
+moonlight-common-openssl = { path = "crates/openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
-moonlight-common-sys = { path = "crates/moonlight-common-sys" }
-moonlight-common = { path = "./", default-features = false }
+moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
 
 
 thiserror = "2.0.18"
@@ -63,13 +64,15 @@ moonlight-common-proto.workspace = true
 moonlight-common-crypto.workspace = true
 
 moonlight-common-rustcrypto = { workspace = true, optional = true }
+moonlight-common-openssl = { workspace = true, optional = true }
+
 moonlight-common-tokio = { workspace = true, optional = true }
 
 # Webrtc
 sdp-types = "0.1.8"
 
 [features]
-default = ["tokio", "rustcrypto", "rustcrypto-rustls-ring"]
+default = ["tokio", "rustcrypto", "rustls-ring"]
 
 serde = ["moonlight-common-types/serde"]
 
@@ -78,9 +81,9 @@ tokio = ["dep:moonlight-common-tokio"]
 
 # Crypto implementations
 rustcrypto = ["dep:moonlight-common-rustcrypto"]
-rustcrypto-rustls-ring = ["moonlight-common-rustcrypto/rustls-ring"]
+rustls-ring = ["rustcrypto", "moonlight-common-rustcrypto/rustls-ring"]
 
-openssl = []
+openssl = ["dep:moonlight-common-openssl"]
 
 [lints]
 workspace = true

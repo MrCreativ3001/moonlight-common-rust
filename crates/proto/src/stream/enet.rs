@@ -1,6 +1,7 @@
 use std::{
     collections::VecDeque,
     convert::Infallible,
+    io::{Cursor, copy},
     net::SocketAddr,
     sync::{Arc, Mutex},
     time::Duration,
@@ -268,17 +269,9 @@ impl<A: Address + 'static> Socket for Io<A> {
         if let Some((address, inbound)) = self.inbound.pop_front() {
             let bytes = inbound.len();
             if bytes <= MTU_MAX {
-                #[cfg(feature = "std")]
-                {
-                    use std::io::{Cursor, copy};
-                    copy(&mut Cursor::new(inbound), &mut Cursor::new(&mut buffer[..]))
-                        .expect("Buffer copy should not fail.");
-                }
-                #[cfg(not(feature = "std"))]
-                unsafe {
-                    use core::ptr::copy_nonoverlapping;
-                    copy_nonoverlapping(inbound.as_ptr(), buffer.as_mut_ptr(), bytes);
-                }
+                copy(&mut Cursor::new(inbound), &mut Cursor::new(&mut buffer[..]))
+                    .expect("Buffer copy should not fail.");
+
                 Ok(Some((address, PacketReceived::Complete(bytes))))
             } else {
                 Ok(None)

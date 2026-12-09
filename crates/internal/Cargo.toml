@@ -6,9 +6,6 @@ license.workspace = true
 
 [dependencies]
 thiserror.workspace = true
-tracing.workspace = true
-
-bitflags.workspace = true
 
 pem.workspace = true
 uuid.workspace = true
