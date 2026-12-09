@@ -2,7 +2,9 @@ use crate::video::{self, BufferType, VideoFormat, VideoFormats, VideoFrameBuffer
 use smallvec::SmallVec;
 use tracing::{trace, warn};
 
+#[allow(unused)]
 pub mod h264;
+#[allow(unused)]
 pub mod h265;
 
 pub struct ParsedNalus<'a> {
@@ -38,6 +40,10 @@ pub fn parse_nalus<'a>(frame_data: &'a [u8], format: VideoFormat) -> ParsedNalus
                     let nal_header = h264::NalHeader::parse([buffer[nalu_start]]);
                     trace!(header = ?nal_header, "found nalu");
 
+                    if nal_header.forbidden_zero_bit {
+                        warn!(header = ?nal_header, "h264 nal header contained forbidden zero bit");
+                    }
+
                     // See frame type definition for info
                     if matches!(nal_header.nal_unit_type, h264::NalUnitType::CodedSliceIDR) {
                         parsed_frame_type = video::FrameType::Idr;
@@ -56,6 +62,10 @@ pub fn parse_nalus<'a>(frame_data: &'a [u8], format: VideoFormat) -> ParsedNalus
                     let nal_header =
                         h265::NalHeader::parse([buffer[nalu_start], buffer[nalu_start + 1]]);
                     trace!(header = ?nal_header, "found nalu");
+
+                    if nal_header.forbidden_zero_bit {
+                        warn!(header = ?nal_header, "h264 nal header contained forbidden zero bit");
+                    }
 
                     // See frame type definition for info
                     if matches!(

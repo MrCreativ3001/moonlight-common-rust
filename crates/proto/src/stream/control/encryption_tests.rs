@@ -80,6 +80,7 @@ fn iv() {
     );
 }
 
+#[test]
 fn test_clientbound_packet() {
     let aes_key = AesKey([
         198, 75, 90, 29, 86, 98, 60, 149, 58, 169, 236, 53, 216, 185, 60, 152,
@@ -131,6 +132,7 @@ fn test_clientbound_packet() {
     );
 }
 
+#[test]
 fn test_serverbound_packet() {
     let aes_key = AesKey([
         198, 75, 90, 29, 86, 98, 60, 149, 58, 169, 236, 53, 216, 185, 60, 152,

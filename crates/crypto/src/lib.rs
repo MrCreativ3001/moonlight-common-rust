@@ -301,6 +301,7 @@ pub trait TlsProvider: CryptoSafe {
     ) -> Result<Box<dyn TlsConnection>, Error>;
 }
 
+// TODO: also send close notify?
 pub trait TlsConnection: Send {
     /// Write tls data that was received
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error>;

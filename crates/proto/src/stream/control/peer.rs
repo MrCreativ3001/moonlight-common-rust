@@ -276,7 +276,7 @@ impl ControlHost {
         let buffer = if let Some((method, aes_key)) = data.config.encryption {
             let encrypted_len = match data.config.role {
                 ControlPeerRole::Client => encrypt_serverbound_control_packet_into(
-                    &self.crypto_provider,
+                    self.crypto_provider,
                     method,
                     aes_key,
                     data.send_sequence_number,
@@ -284,7 +284,7 @@ impl ControlHost {
                     &mut encrypted_buffer,
                 )?,
                 ControlPeerRole::Server => encrypt_clientbound_control_packet_into(
-                    &self.crypto_provider,
+                    self.crypto_provider,
                     method,
                     aes_key,
                     data.send_sequence_number,
@@ -394,14 +394,14 @@ impl ControlHost {
                     let buffer = if let Some((method, aes_key)) = peer_data.config.encryption {
                         let unencrypted_result = match peer_data.config.role {
                             ControlPeerRole::Client => decrypt_clientbound_control_packet_into(
-                                &self.crypto_provider,
+                                self.crypto_provider,
                                 method,
                                 aes_key,
                                 &data,
                                 &mut unencrypted_buffer,
                             ),
                             ControlPeerRole::Server => decrypt_serverbound_control_packet_into(
-                                &self.crypto_provider,
+                                self.crypto_provider,
                                 method,
                                 aes_key,
                                 &data,

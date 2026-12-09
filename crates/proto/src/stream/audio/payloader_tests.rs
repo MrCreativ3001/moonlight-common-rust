@@ -337,6 +337,7 @@ pub fn nofec_sunshine() {
     assert_eq!(payloader.poll_packet().as_deref(), None);
 }
 
+#[test]
 fn nofec_sunshine_encrypted() {
     let mut payloader = AudioPayloader::new(
         AudioPayloaderConfig {

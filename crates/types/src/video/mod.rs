@@ -22,8 +22,9 @@ use num_derive::FromPrimitive;
 use crate::video::frame::VideoFrame;
 
 pub mod frame;
-mod nal;
 pub mod packet;
+
+mod nal;
 
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq)]
