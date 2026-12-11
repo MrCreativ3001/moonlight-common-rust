@@ -5,7 +5,12 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
+moonlight-common-types.workspace = true
 moonlight-common-crypto.workspace = true
+
+tracing.workspace = true
+
+bytes.workspace = true
 
 openssl.workspace = true
 

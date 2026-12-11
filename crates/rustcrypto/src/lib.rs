@@ -99,8 +99,9 @@ impl Aes128Provider for Aes128Impl {
 #[derive(Debug)]
 struct Aes128GcmImpl;
 
-const ERROR_AES_GCM_TAG: &str = "the aes gcm tag isn't 16 bytes long";
+const ERROR_AES_GCM_KEY: &str = "the aes gcm key isn't 16 bytes long";
 const ERROR_AES_GCM_IV: &str = "the aes gcm iv isn't 12 or 16 bytes long";
+const ERROR_AES_GCM_TAG: &str = "the aes gcm tag isn't 16 bytes long";
 const ERROR_AES_GCM_TAG_VERIFY: &str = "failed to verify gcm data";
 
 impl Aes128GcmProvider for Aes128GcmImpl {
@@ -111,6 +112,9 @@ impl Aes128GcmProvider for Aes128GcmImpl {
         data: &mut [u8],
         tag: &mut [u8],
     ) -> Result<(), Error> {
+        if key.len() != 16 {
+            return Err(Error::InvalidBufferSize(ERROR_AES_GCM_KEY));
+        }
         if tag.len() != 16 {
             return Err(Error::InvalidBufferSize(ERROR_AES_GCM_TAG));
         }

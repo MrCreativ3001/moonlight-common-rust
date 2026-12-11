@@ -1027,8 +1027,11 @@ dependencies = [
 name = "moonlight-common-openssl"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "moonlight-common-crypto",
+ "moonlight-common-types",
  "openssl",
+ "tracing",
 ]
 
 [[package]]
