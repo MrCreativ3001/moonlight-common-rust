@@ -452,8 +452,10 @@ fn rtsp_send_no_response_instant_disconnect() {
     assert_eq!(rtsp.poll_output().unwrap(), RtspOutput::Timeout);
 }
 
-fn options_request(target: &str) -> RtspRequest {
-    RtspRequest {
+/// Sends a request without a response (like OPTIONS) and returns the bytes written for the
+/// request that follows it.
+fn second_request_after_no_response(rtsp: &mut RtspClient, target: &str) -> Vec<u8> {
+    rtsp.send_no_response(RtspRequest {
         message: RtspRequestMessage {
             command: RtspCommand::Options,
             target: target.to_string(),
@@ -461,25 +463,9 @@ fn options_request(target: &str) -> RtspRequest {
         },
         options: vec![],
         payload: None,
-    }
-}
+    })
+    .unwrap();
 
-fn describe_request(target: &str) -> RtspRequest {
-    RtspRequest {
-        message: RtspRequestMessage {
-            command: RtspCommand::Describe,
-            target: target.to_string(),
-            protocol: RtspProtocol::V1_0,
-        },
-        options: vec![],
-        payload: None,
-    }
-}
-
-/// Sends a request without a response (like OPTIONS) and returns the bytes written for the
-/// request that follows it.
-fn second_request_after_no_response(rtsp: &mut RtspClient, target: &str) -> Vec<u8> {
-    rtsp.send_no_response(options_request(target)).unwrap();
     assert!(matches!(
         rtsp.poll_output().unwrap(),
         RtspOutput::Connect { .. }
@@ -488,17 +474,30 @@ fn second_request_after_no_response(rtsp: &mut RtspClient, target: &str) -> Vec<
         rtsp.poll_output().unwrap(),
         RtspOutput::Write { .. }
     ));
+
     rtsp.handle_input(RtspInput::Disconnected).unwrap();
+
     assert_eq!(
         rtsp.poll_output().unwrap(),
         RtspOutput::Response { response: None }
     );
 
-    rtsp.send(describe_request(target)).unwrap();
+    rtsp.send(RtspRequest {
+        message: RtspRequestMessage {
+            command: RtspCommand::Describe,
+            target: target.to_string(),
+            protocol: RtspProtocol::V1_0,
+        },
+        options: vec![],
+        payload: None,
+    })
+    .unwrap();
+
     assert!(matches!(
         rtsp.poll_output().unwrap(),
         RtspOutput::Connect { .. }
     ));
+
     match rtsp.poll_output().unwrap() {
         RtspOutput::Write { data } => data,
         other => panic!("expected a write, got {other:?}"),
