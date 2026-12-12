@@ -100,44 +100,39 @@ struct TlsConnectionImpl {
 
 impl TlsConnection for TlsConnectionImpl {
     fn write_plaintext(&mut self, bytes: &[u8]) -> Result<usize, Error> {
-        let len = self
-            .inner
-            .writer()
-            .write(bytes)
-            .map_err(|err| Error::Other(Box::new(err)))?;
-
-        self.inner
-            .process_new_packets()
-            .map_err(|err| Error::Other(Box::new(err)))?;
+        let len = self.inner.writer().write(bytes)?;
 
         Ok(len)
     }
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
         let mut bytes = Cursor::new(bytes);
-        let len = self
-            .inner
-            .write_tls(&mut bytes)
-            .map_err(|err| Error::Other(Box::new(err)))?;
+        let len = self.inner.write_tls(&mut bytes)?;
 
         Ok(len)
     }
 
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error> {
         let mut bytes = Cursor::new(bytes);
-        let len = self
-            .inner
-            .read_tls(&mut bytes)
-            .map_err(|err| Error::Other(Box::new(err)))?;
+        let len = self.inner.read_tls(&mut bytes)?;
 
         self.inner
             .process_new_packets()
-            .map_err(|err| Error::Other(Box::new(err)))?;
+            .map_err(|err| Error::Other(err.into()))?;
         Ok(len)
     }
     fn read_plaintext(&mut self, bytes: &mut [u8]) -> Result<usize, Error> {
         let len = match self.inner.reader().read(bytes) {
             Ok(value) => value,
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => 0,
+            Err(err)
+                if matches!(
+                    err.kind(),
+                    // UnexpectedEof is returned when the connection closed without close_notify
+                    // -> Sunshine sometimes does this
+                    io::ErrorKind::WouldBlock | io::ErrorKind::UnexpectedEof
+                ) =>
+            {
+                0
+            }
             Err(err) => return Err(Error::Other(err.into())),
         };
 

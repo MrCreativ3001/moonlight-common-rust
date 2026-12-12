@@ -1059,6 +1059,7 @@ dependencies = [
  "moonlight-common-openssl",
  "moonlight-common-proto",
  "moonlight-common-rustcrypto",
+ "moonlight-common-std",
  "moonlight-common-tokio",
  "moonlight-common-types",
  "moonlight-common-webrtc",
@@ -1159,6 +1160,19 @@ dependencies = [
  "thiserror",
  "tracing",
  "x509-cert",
+]
+
+[[package]]
+name = "moonlight-common-std"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "moonlight-common-crypto",
+ "moonlight-common-proto",
+ "moonlight-common-types",
+ "thiserror",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

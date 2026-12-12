@@ -1,0 +1,19 @@
+[package]
+name = "moonlight-common-std"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+moonlight-common-types.workspace = true
+moonlight-common-proto.workspace = true
+moonlight-common-crypto.workspace = true
+
+tracing.workspace = true
+thiserror.workspace = true
+
+bytes.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

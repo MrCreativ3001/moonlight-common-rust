@@ -315,6 +315,8 @@ pub trait TlsProvider: CryptoSafe {
 // TODO: also send close notify?
 pub trait TlsConnection: Send {
     /// Write tls data that was received
+    ///
+    /// If bytes is zero it means that the connection was closed.
     fn write_tls(&mut self, bytes: &[u8]) -> Result<usize, Error>;
     /// Read tls data that should be send
     fn read_tls(&mut self, bytes: &mut [u8]) -> Result<usize, Error>;

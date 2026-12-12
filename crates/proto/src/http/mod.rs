@@ -89,10 +89,16 @@ where
                 len += add_len;
 
                 // Try to read new plaintext
-                let mut buffer = [0; 1024];
+                const BUFFER_SIZE: usize = 1024;
+
+                let mut buffer = [0; BUFFER_SIZE];
                 let plaintext_len = tls.read_plaintext(&mut buffer)?;
                 self.plaintext_response
                     .extend_from_slice(&buffer[0..plaintext_len]);
+
+                if plaintext_len == BUFFER_SIZE {
+                    continue;
+                }
 
                 if add_len == 0 || data.len() == len {
                     break;

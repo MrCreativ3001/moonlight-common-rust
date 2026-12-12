@@ -11,6 +11,7 @@ members = [
     "crates/crypto-rustcrypto",
     "crates/crypto-openssl",
     "crates/tokio",
+    "crates/std",
     "bindings",
     "bindings/uniffi-bindgen",
     "crates/webrtc",
@@ -25,6 +26,7 @@ moonlight-common-rustcrypto = { path = "crates/crypto-rustcrypto", default-featu
 moonlight-common-openssl = { path = "crates/crypto-openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
+moonlight-common-std = { path = "crates/std", default-features = false }
 moonlight-common-webrtc = { path = "crates/webrtc", default-features = false }
 # TODO: make a high level crate that wraps sys like common-tokio
 # moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
@@ -75,6 +77,7 @@ moonlight-common-crypto.workspace = true
 moonlight-common-rustcrypto = { workspace = true, optional = true }
 moonlight-common-openssl = { workspace = true, optional = true }
 
+moonlight-common-std = { workspace = true, optional = true }
 moonlight-common-tokio = { workspace = true, optional = true }
 
 moonlight-common-webrtc = { workspace = true, optional = true }
@@ -86,6 +89,7 @@ serde = ["moonlight-common-types/serde"]
 
 # Different io implementations
 tokio = ["dep:moonlight-common-tokio"]
+std = ["dep:moonlight-common-std"]
 
 # Crypto implementations
 rustcrypto = ["dep:moonlight-common-rustcrypto"]

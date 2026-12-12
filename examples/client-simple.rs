@@ -3,14 +3,9 @@
 use std::fs;
 
 use clap::Parser;
-use moonlight_common::{
-    crypto::rustcrypto::RustCryptoBackend,
-    high::std::MoonlightHost,
-    http::{
-        client::std::StdClient,
-        pair::{PairPin, PairingCryptoBackend},
-    },
-};
+use moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+use moonlight_common_std::MoonlightClient;
+use moonlight_common_types::http::pair::PairPin;
 use tracing::info;
 
 use crate::common::{Args, EXAMPLE_DATA_DIR, save_identity, try_load_identity};
@@ -26,12 +21,11 @@ fn main() {
         unique_id,
     } = Args::parse();
 
-    // Create a new client that'll use the [StdClient] in the background to make requests
-    let client =
-        MoonlightHost::<StdClient>::new(address.to_string(), port, Some(unique_id)).unwrap();
+    moonlight_common_rustcrypto::rustls::ring::install_default();
 
-    // Create a Crypto Backend
-    let crypto_backend = RustCryptoBackend;
+    // Create a new client that'll use the [StdClient] in the background to make requests
+    let mut client =
+        MoonlightClient::new(address.to_string(), port, Some(unique_id), &CRYPTO_PROVIDER).unwrap();
 
     // -- Pair to a host
 
@@ -45,8 +39,10 @@ fn main() {
         }
         None => {
             // Generate new identity
-            let (client_identifier, client_secret) =
-                crypto_backend.generate_client_identity().unwrap();
+            let (client_certificate, client_private_key) = CRYPTO_PROVIDER
+                .certificate_provider
+                .generate_new_client_certificate()
+                .unwrap();
 
             // Pair to sunshine server and print a message
             let device_name = "roth".to_string();
@@ -56,11 +52,10 @@ fn main() {
 
             client
                 .pair(
-                    &client_identifier,
-                    &client_secret,
+                    client_certificate.clone(),
+                    client_private_key.clone(),
                     device_name,
                     pin,
-                    crypto_backend,
                 )
                 .unwrap();
 
@@ -69,8 +64,8 @@ fn main() {
             // Save identity and server identifier
             save_identity(
                 &address.to_string(),
-                &client_identifier,
-                &client_secret,
+                &client_certificate,
+                &client_private_key,
                 &server_identifier,
             );
         }
