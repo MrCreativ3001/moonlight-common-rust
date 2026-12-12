@@ -69,7 +69,7 @@ pub struct VideoFrame<Buf = Bytes> {
     /// - H264: each buffer starts with an annex b start code followed by a h264 nalu.
     /// - H265: each buffer starts with an annex b start code followed by a h265 nalu.
     /// - Av1: no specific point where they're being split
-    pub buffers: SmallVec<[VideoFrameBuffer<Buf>; 4]>,
+    pub buffers: SmallVec<[VideoFrameBuffer<Buf>; 3]>,
 }
 
 impl VideoFrame {

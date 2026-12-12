@@ -184,7 +184,7 @@ impl RtspClient {
                         let mut plaintext = vec![0; receive.len()];
 
                         let len = decrypt_server_rtsp_message_into(
-                            &self.crypto_provider,
+                            self.crypto_provider,
                             aes_key,
                             &receive,
                             &mut plaintext,
@@ -293,7 +293,7 @@ impl RtspClient {
                     let mut encrypted = vec![0u8; RtspEncryptionHeader::SIZE + plaintext.len()];
 
                     let len = encrypt_client_rtsp_message_into(
-                        &self.crypto_provider,
+                        self.crypto_provider,
                         aes_key,
                         self.sequence_number,
                         &plaintext,

@@ -9,7 +9,7 @@ pub mod h265;
 
 pub struct ParsedNalus<'a> {
     pub parsed_frame_type: video::FrameType,
-    pub buffers: SmallVec<[VideoFrameBuffer<&'a [u8]>; 4]>,
+    pub buffers: SmallVec<[VideoFrameBuffer<&'a [u8]>; 3]>,
 }
 
 pub fn parse_nalus<'a>(frame_data: &'a [u8], format: VideoFormat) -> ParsedNalus<'a> {

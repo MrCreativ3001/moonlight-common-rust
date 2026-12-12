@@ -32,6 +32,7 @@ const FULL_FRAME_RECEIVE_TIMEOUT: Duration = Duration::from_millis(100);
 const IDR_REQUEST_TIMEOUT: Duration = Duration::from_millis(1000);
 
 #[derive(Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum VideoStreamEvent {
     OnFrame(VideoFrame),
     SignalIdr,
