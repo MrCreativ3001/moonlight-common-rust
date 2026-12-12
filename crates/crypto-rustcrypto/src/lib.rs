@@ -226,8 +226,14 @@ impl Aes128CbcProvider for Aes128CbcImpl {
 #[derive(Debug, Clone, Copy)]
 struct Sha1Impl;
 
+const ERROR_SHA1_OUTPUT: &str = "the output buffer isn't 20 bytes long";
+
 impl Sha1Provider for Sha1Impl {
     fn sha1(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
+        if output.len() != 20 {
+            return Err(Error::InvalidBufferSize(ERROR_SHA1_OUTPUT));
+        }
+
         output.copy_from_slice(&Sha1::digest(data));
         Ok(())
     }
@@ -236,8 +242,14 @@ impl Sha1Provider for Sha1Impl {
 #[derive(Debug, Clone, Copy)]
 struct Sha256Impl;
 
+const ERROR_SHA256_OUTPUT: &str = "the output buffer isn't 32 bytes long";
+
 impl Sha256Provider for Sha256Impl {
     fn sha256(&self, data: &[u8], output: &mut [u8]) -> Result<(), Error> {
+        if output.len() != 32 {
+            return Err(Error::InvalidBufferSize(ERROR_SHA256_OUTPUT));
+        }
+
         output.copy_from_slice(&Sha256::digest(data));
         Ok(())
     }

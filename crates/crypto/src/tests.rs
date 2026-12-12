@@ -5,12 +5,14 @@
 #[macro_export]
 macro_rules! generate_crypto_tests {
     ($create:expr) => {
-        generate_crypto_tests!(@gen_test test_aes_roundtrip, $create);
-        generate_crypto_tests!(@gen_test test_aes_cbc_roundtrip, $create);
-        generate_crypto_tests!(@gen_test test_aes_gcm_roundtrip_nonce_12, $create);
-        generate_crypto_tests!(@gen_test test_aes_gcm_roundtrip_nonce_16, $create);
-        generate_crypto_tests!(@gen_test test_get_signature, $create);
-        generate_crypto_tests!(@gen_test test_sign_data, $create);
+        generate_crypto_tests!(@gen_test aes_roundtrip, $create);
+        generate_crypto_tests!(@gen_test aes_cbc_roundtrip, $create);
+        generate_crypto_tests!(@gen_test aes_gcm_roundtrip_nonce_12, $create);
+        generate_crypto_tests!(@gen_test aes_gcm_roundtrip_nonce_16, $create);
+        generate_crypto_tests!(@gen_test get_signature, $create);
+        generate_crypto_tests!(@gen_test sign_data, $create);
+        generate_crypto_tests!(@gen_test sha1, $create);
+        generate_crypto_tests!(@gen_test sha256, $create);
     };
     (@gen_test $name:ident, $create:expr) => {
         #[test]
@@ -29,7 +31,7 @@ use pem::Pem;
 
 use crate::{Certificate, CryptoProvider, PrivateKey, round_to_pkcs7_padded_len};
 
-pub fn test_aes_roundtrip(provider: &CryptoProvider) {
+pub fn aes_roundtrip(provider: &CryptoProvider) {
     let key = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
     let plaintext = [
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -56,7 +58,7 @@ pub fn test_aes_roundtrip(provider: &CryptoProvider) {
 }
 
 #[allow(unused)]
-pub fn test_aes_cbc_roundtrip(provider: &CryptoProvider) {
+pub fn aes_cbc_roundtrip(provider: &CryptoProvider) {
     let key = [0x11u8; 16];
     let iv = [0x22u8; 16];
 
@@ -86,7 +88,7 @@ pub fn test_aes_cbc_roundtrip(provider: &CryptoProvider) {
 }
 
 #[allow(unused)]
-pub fn test_aes_gcm_roundtrip_nonce_12(provider: &CryptoProvider) {
+pub fn aes_gcm_roundtrip_nonce_12(provider: &CryptoProvider) {
     let key = [0x33u8; 16];
     let iv = [0x44u8; 12];
 
@@ -118,7 +120,7 @@ pub fn test_aes_gcm_roundtrip_nonce_12(provider: &CryptoProvider) {
 }
 
 #[allow(unused)]
-pub fn test_aes_gcm_roundtrip_nonce_16(provider: &CryptoProvider) {
+pub fn aes_gcm_roundtrip_nonce_16(provider: &CryptoProvider) {
     let key = [0x33u8; 16];
     let iv = [0x44u8; 16];
 
@@ -149,7 +151,7 @@ pub fn test_aes_gcm_roundtrip_nonce_16(provider: &CryptoProvider) {
     assert_eq!(&plaintext, expected_plaintext.as_slice());
 }
 
-pub fn test_get_signature(provider: &CryptoProvider) {
+pub fn get_signature(provider: &CryptoProvider) {
     const CERTIFICATE_PEM_1: &str = "-----BEGIN CERTIFICATE-----\r\nMIIDNzCCAh+gAwIBAgIBADANBgkqhkiG9w0BAQsFADBfMQswCQYDVQQGEwJVUzEL\r\nMAkGA1UECAwCQ0ExFjAUBgNVBAcMDVNhbiBGcmFuY2lzY28xFTATBgNVBAoMDEV4\r\nYW1wbGUgQ29ycDEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYwMjI3MTQzODQw\r\nWhcNMjcwMjI3MTQzODQwWjBfMQswCQYDVQQGEwJVUzELMAkGA1UECAwCQ0ExFjAU\r\nBgNVBAcMDVNhbiBGcmFuY2lzY28xFTATBgNVBAoMDEV4YW1wbGUgQ29ycDEUMBIG\r\nA1UEAwwLZXhhbXBsZS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB\r\nAQDHKiKiJJh5Uqgrmf9b/yZQLGaqePi+97fhrxrT1TulVfqePVtA5r0IEgyzm9ci\r\ncqJmckaIpN7PBG1VqggBXCbaluqcHWjmbAZm6GARVAtjG05BvInsaPqyWrcVsyCa\r\nKdujC11MBDYmz968LAtR1cQCFYStdkIQ0cf5DAVIWuE+gGtfXXK56beYpSaEqC7l\r\nTRqcAIREy4XsJt/GZJKe9Wk2w0NwoSy64Q+TfKUOxLcWh924kNm2noFt3jCG2j8w\r\nYEX+xhaQNfP9WceewIoqKeImyvaxMUdhmRJnoiTiZ6J0wuFEyS9oSkobdRoYwyLO\r\nK8oom0KcAz6amiCgBdSqN+I7AgMBAAEwDQYJKoZIhvcNAQELBQADggEBACDLm2q1\r\nV0H2oSzHadrkdmkCvu1T3/J/ZXEIhgEAgYXn3DAslAPOjO8D58DXSVmjhOIk3ipv\r\nL2l5fz2S0lhHlGLX+xjTbYnAUpRmAWEQh0jwxCBTkEWPDlpRqJUovav0gtsjGb+Q\r\nPMZCqnRch7irsSGw2vMjKe/pCQJUanq3VdHs7LVxZvgIS0tF26EXRh+jvHaw0zgw\r\nANHLUhFQZIbY0hj0is+wY0zF6wJuPR9brvMTL84hcDBoSCGr5kdRYYPr8pUC5gSm\r\nFTqE8WY4K+eTazTjZqeuK50a+4Bml5nEFrY9imGoaTie8K5WQu++x3/rjXj3iBTl\r\nQeXlVZCXzQcn9W8=\r\n-----END CERTIFICATE-----";
     const SIGNATURE_1: &[u8] = &[
         32, 203, 155, 106, 181, 87, 65, 246, 161, 44, 199, 105, 218, 228, 118, 105, 2, 190, 237,
@@ -204,7 +206,7 @@ pub fn test_get_signature(provider: &CryptoProvider) {
     assert_signature(2, CERTIFICATE_PEM_2, SIGNATURE_2);
 }
 
-pub fn test_sign_data(provider: &CryptoProvider) {
+pub fn sign_data(provider: &CryptoProvider) {
     const PRIVATE_KEY_PEM: &str = "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDHKiKiJJh5Uqgr\r\nmf9b/yZQLGaqePi+97fhrxrT1TulVfqePVtA5r0IEgyzm9cicqJmckaIpN7PBG1V\r\nqggBXCbaluqcHWjmbAZm6GARVAtjG05BvInsaPqyWrcVsyCaKdujC11MBDYmz968\r\nLAtR1cQCFYStdkIQ0cf5DAVIWuE+gGtfXXK56beYpSaEqC7lTRqcAIREy4XsJt/G\r\nZJKe9Wk2w0NwoSy64Q+TfKUOxLcWh924kNm2noFt3jCG2j8wYEX+xhaQNfP9Wcee\r\nwIoqKeImyvaxMUdhmRJnoiTiZ6J0wuFEyS9oSkobdRoYwyLOK8oom0KcAz6amiCg\r\nBdSqN+I7AgMBAAECggEALdJN4YwV4GPZ+R4XGC1dvThZ7oKiiB0qGyxUOcRnUqSz\r\nYlCvfAEaII82iOQj3PMO1g8YlzuHX42fMgRKjzWKYuQx2fUSO2FDH836vEHf1M9l\r\nc85S1SdZ9krUsJNjvtQ+igaFUoXth4RvtE9V02AhFnGo8tewX3pETdIsLPdrtxsg\r\nFGDJfIX4QhFyh+kLBydi/KgNNroSA97N6dE8SGRcLID/nPOccpCxF3iUNYSfPPei\r\n08eivf/mc2P5ZPqN0nlcLnLP8oMSDzWYAFj/NDJlT95axWnBw33UCM8FTyLPnwgd\r\nfSW+MZr4jb/eZLYC/LM+NFRGNPGNExFk+TDzDKqbQQKBgQD7yEvhz4oXfpXxBBC/\r\ngSta/w/C7bd6IRa2BabYHa/tvtowm3tWj0/W5PSC5UYvGT+zhmu10GUTrThOS133\r\ndfrcQGOgz12u1nWlsX89nH8xX8lA7B1c99GCVyLqKthI7drq3oUBdfQ8yB6dcv1Z\r\n5Y26JyvJLtOEcgqjlWSLiSQgKwKBgQDKgDN1DHmw4DO8fcfGC6IrqagXCKZ9LQO0\r\nY0XKpAg/p+fH/iWTPQkg6MXwr3k4mv8GhGoY+K+XMRsFbemBZzdJ5T+Ls2ojfvsZ\r\nxzTg4+PHukdPfvtpsiX4eH0WjOiB3sppSadg2972h0AkFBdao5RV5VhXNhzYz5X5\r\nNiFDvJIuMQKBgG+DXKhcZQrW0831QP2wVeVthiuNYW/D6+0eP7EEJQElQDm7Aztp\r\nKbFBolG+/gCqLB508IuMCthWJdP3aVzKchrOodF9Rj7DWUPTg0lkYKkbhWUtriuY\r\nzr/tm9cetsBGKGlRuJLXDR9Geti9Lxx7oPPLmYb3KFNGtxOQfQGX8doVAoGAbegb\r\nBaJZwghNzDYwYWsa/7u7QZUuV65A3n0q+gsBdxs4j7F+z2VHORddp351uqVVWUIx\r\nG5COLO84DUBUhilxNqg4Tyh3qQBYZOtb5duKW3LdFWaEKh/IwA0VR1H/N82l6nNR\r\nZx6u6vsJcwt8iXNTJTOvONZj3cD9Ux9v+oW0iWECgYEA6UVrtAWWiLgmSzlfxvem\r\n/FVvxsUoOZlOpU2v4xlDlS4CNSrEeGaj6pc8x3K2SGN1FIpijxvW43DQ0NZ0v1EP\r\nkcWAWvGShY8XoqQtwXXuC06NmiIch2eRNPzcuRxukZ+TcNBDBCGWi+MqoEibgE7w\r\nrzVwhIa3IIOwcDMrRJPf84k=\r\n-----END PRIVATE KEY-----";
 
     let private_key = PrivateKey {
@@ -233,4 +235,32 @@ pub fn test_sign_data(provider: &CryptoProvider) {
         .unwrap();
 
     assert_eq!(&*signature, expected_signature, "failed to sign data");
+}
+
+pub fn sha1(provider: &CryptoProvider) {
+    let message = "hello world".as_bytes();
+    let expected = [
+        42, 174, 108, 53, 201, 79, 207, 180, 21, 219, 233, 95, 64, 139, 156, 233, 30, 232, 70, 237,
+    ];
+
+    let mut output = [0; 20];
+    provider.sha1_provider.sha1(message, &mut output).unwrap();
+
+    assert_eq!(output.as_slice(), expected.as_slice());
+}
+
+pub fn sha256(provider: &CryptoProvider) {
+    let message = "hello world".as_bytes();
+    let expected = [
+        185, 77, 39, 185, 147, 77, 62, 8, 165, 46, 82, 215, 218, 125, 171, 250, 196, 132, 239, 227,
+        122, 83, 128, 238, 144, 136, 247, 172, 226, 239, 205, 233,
+    ];
+
+    let mut output = [0; 32];
+    provider
+        .sha256_provider
+        .sha256(message, &mut output)
+        .unwrap();
+
+    assert_eq!(output.as_slice(), expected.as_slice());
 }
