@@ -19,14 +19,14 @@ uuid.workspace = true
 bytes.workspace = true
 sans-io-time = "0.2.0"
 
-bitflags = "2.9.1"
-num = "0.4.3"
-num-derive = "0.4.2"
-num-traits = "0.2.19"
-smallvec = "1.15.1"
+bitflags.workspace = true
+num.workspace = true
+num-derive.workspace = true
+num-traits.workspace = true
 
-hex = "0.4.3"
-pem = "3.0.6"
+smallvec.workspace = true
+hex.workspace = true
+pem.workspace = true
 
 [features]
 __tracing_sensitive = []

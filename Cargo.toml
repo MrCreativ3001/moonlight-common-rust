@@ -35,8 +35,13 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
 
 serde = { version = "1.0.228", features = ["derive"] }
-bitflags = "2.9.1"
 
+bitflags = "2.9.1"
+num = "0.4.3"
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+
+smallvec = "1.15.1"
 hex = "0.4.3"
 uuid = { version = "1.23.4", features = ["v4", "js"] }
 bytes = "1.12.0"
@@ -118,13 +123,6 @@ pem.workspace = true
 # See https://github.com/openssl/openssl/issues/29818
 openssl-src = "=300.5.3"
 openssl-sys = "=0.9.109"
-
-[package.metadata.cargo-shear]
-ignored = [
-    "getrandom",   # getrandom must be ignored, because rand depends on it, but without the js feature
-    "openssl-src",
-    "openssl-sys",
-]
 
 # TODO: should there be a std impl?
 [[example]]

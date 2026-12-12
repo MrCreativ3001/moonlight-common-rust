@@ -12,21 +12,15 @@ moonlight-common-crypto.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
-num = "0.4.3"
-num-derive = "0.4.2"
-num-traits = "0.2.19"
-
-uuid.workspace = true
-bytes = "1.12.0"
-smallvec = "1.15.1"
 bitflags.workspace = true
+uuid.workspace = true
+bytes.workspace = true
 
-hex = "0.4.3"
-pem = "3.0.6"
+smallvec.workspace = true
+hex.workspace = true
+pem.workspace = true
 
 # Http
-roxmltree = "0.21.1"
-form_urlencoded = "1.2.2"
 http = { version = "1.5.0", default-features = false, features = ["std"] }
 httparse = { version = "1.10.0", default-features = false, features = ["std"] }
 
