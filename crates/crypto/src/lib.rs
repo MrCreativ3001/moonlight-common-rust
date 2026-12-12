@@ -238,6 +238,15 @@ impl TryFrom<Pem> for PrivateKey {
     }
 }
 
+impl<Buf> From<PrivateKey<Buf>> for Pem
+where
+    Buf: Into<Vec<u8>>,
+{
+    fn from(value: PrivateKey<Buf>) -> Self {
+        Self::new("PRIVATE KEY", value.der)
+    }
+}
+
 impl<Buf> PrivateKey<Buf> {
     pub fn as_ref<T>(&self) -> PrivateKey<&T>
     where
