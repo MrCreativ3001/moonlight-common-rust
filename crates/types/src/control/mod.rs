@@ -6,7 +6,7 @@ use std::{
 use bitflags::bitflags;
 use num_derive::{FromPrimitive, ToPrimitive};
 
-use crate::error::Error;
+use crate::{control::packet::EnetChannel, error::Error};
 use moonlight_common_internal::bindings::{
     A_FLAG, B_FLAG, BACK_FLAG, BUTTON_ACTION_PRESS, BUTTON_ACTION_RELEASE, BUTTON_LEFT,
     BUTTON_MIDDLE, BUTTON_RIGHT, BUTTON_X1, BUTTON_X2, DOWN_FLAG, DS_EFFECT_LEFT_TRIGGER,
@@ -38,8 +38,12 @@ pub enum PacketSendError {
     PeerNotConnected,
     #[error("the peer was not configured, but this is required to do this action")]
     PeerNotConfigured,
+    #[error("the channel {0:?} is invalid")]
+    InvalidChannel(EnetChannel),
     #[error("packet not supported")]
     PacketNotSupported(#[from] ControlPacketNotSupported),
+    #[error("packet was too large")]
+    PacketTooLarge,
     /// Apollo Extension
     ///
     /// See also:

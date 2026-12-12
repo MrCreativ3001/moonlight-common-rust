@@ -16,7 +16,7 @@ use moonlight_common_types::{
     encryption::AesKey,
     error::Error,
 };
-use rusty_enet::{Packet, PeerID, PeerState};
+use rusty_enet::{Packet, PeerID, PeerState, error::PeerSendError};
 use sans_io_time::Instant;
 use tracing::{Level, debug, instrument, trace, warn};
 
@@ -33,7 +33,7 @@ use crate::stream::{
 #[path = "peer_tests.rs"]
 mod peer_tests;
 
-fn into_enet(value: PacketKind) -> rusty_enet::PacketKind {
+fn kind_into_enet(value: PacketKind) -> rusty_enet::PacketKind {
     use rusty_enet::PacketKind as EnetPacketKind;
     match value {
         PacketKind::Unreliable => EnetPacketKind::Unreliable { sequenced: false },
@@ -41,6 +41,16 @@ fn into_enet(value: PacketKind) -> rusty_enet::PacketKind {
         PacketKind::AlwaysUnreliable => EnetPacketKind::AlwaysUnreliable { sequenced: false },
         PacketKind::AlwaysSequenced => EnetPacketKind::AlwaysUnreliable { sequenced: true },
         PacketKind::Reliable => EnetPacketKind::Reliable,
+    }
+}
+fn from_peer_err(error: PeerSendError, channel: EnetChannel) -> Error {
+    match error {
+        PeerSendError::InvalidChannel => {
+            Error::PacketSend(PacketSendError::InvalidChannel(channel))
+        }
+        PeerSendError::PacketTooLarge => Error::PacketSend(PacketSendError::PacketTooLarge),
+        PeerSendError::NotConnected => Error::PacketSend(PacketSendError::PeerNotConnected),
+        error => Error::Other(error.into()),
     }
 }
 
@@ -179,12 +189,15 @@ impl ControlHost {
         &mut self,
         addr: SocketAddr,
         config: ControlConnectConfig,
-    ) -> Result<ControlPeerId, Error> {
-        let id = self.host.connect(
+    ) -> Result<Option<ControlPeerId>, Error> {
+        let Some(id) = self.host.connect(
             addr,
             config.channel_count,
             config.sunshine_connect_data.unwrap_or(0),
-        )?;
+        )?
+        else {
+            return Ok(None);
+        };
 
         let id = ControlPeerId(id);
 
@@ -194,7 +207,7 @@ impl ControlHost {
 
         self.host.service();
 
-        Ok(id)
+        Ok(Some(id))
     }
 
     /// This should directly be called after receiving a connection from a peer
@@ -301,11 +314,8 @@ impl ControlHost {
             &unencrypted_buffer[0..len]
         };
 
-        peer.send(channel_id.0, &Packet::new(buffer, into_enet(kind)))
-            .map_err(|err| {
-                todo!();
-                Error::ENetRequired
-            });
+        peer.send(channel_id.0, &Packet::new(buffer, kind_into_enet(kind)))
+            .map_err(|err| from_peer_err(err, channel_id))?;
 
         self.host.service();
 

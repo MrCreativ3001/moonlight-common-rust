@@ -130,7 +130,8 @@ impl ControlStream {
                     },
                 },
             )
-            .unwrap();
+            .unwrap()
+            .expect("no peer available in newly created enet host");
 
         Ok(Self {
             server_version: config.server_version,

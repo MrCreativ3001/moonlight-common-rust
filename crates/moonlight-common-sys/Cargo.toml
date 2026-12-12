@@ -19,9 +19,5 @@ vendored = ["dep:cmake"]
 bindgen = "0.72.1"
 cmake = { version = "0.1.57", optional = true }
 
-[lib]
-test = false
-doctest = false
-
 [lints]
-rust.unused_dependencies = "allow"
+workspace = true

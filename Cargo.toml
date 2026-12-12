@@ -23,7 +23,8 @@ moonlight-common-rustcrypto = { path = "crates/rustcrypto", default-features = f
 moonlight-common-openssl = { path = "crates/openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
-moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
+# TODO: make a high level crate that wraps sys like common-tokio
+# moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
 
 
 thiserror = "2.0.18"
@@ -118,6 +119,7 @@ ignored = [
     "openssl-sys",
 ]
 
+# TODO: should there be a std impl?
 [[example]]
 name = "client-simple"
 path = "examples/client-simple.rs"
@@ -128,6 +130,7 @@ name = "client-stream"
 path = "examples/client-stream.rs"
 required-features = ["std", "rustcrypto"]
 
+# TODO: stream c
 [[example]]
 name = "client-common-c"
 path = "examples/client-common-c.rs"

@@ -94,23 +94,20 @@ impl EnetHost {
         }
     }
 
+    /// Returns [None] if no slot for a peer is available
     pub fn connect(
         &mut self,
         addr: SocketAddr,
         channel_count: usize,
         data: u32,
-    ) -> Result<PeerID, Error> {
+    ) -> Result<Option<PeerID>, Error> {
         debug!(remote_addr = ?addr, connect_data = ?data, "enet starting connect");
 
-        let peer = self
-            .enet
-            .connect(addr, channel_count, data)
-            .map_err(|err| {
-                todo!();
-                Error::ENetRequired
-            })?;
+        let Ok(peer) = self.enet.connect(addr, channel_count, data) else {
+            return Ok(None);
+        };
 
-        Ok(peer.id())
+        Ok(Some(peer.id()))
     }
 
     pub fn disconnect_later(&mut self, id: PeerID, data: u32) -> Result<(), Error> {

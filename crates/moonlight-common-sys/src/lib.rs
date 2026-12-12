@@ -4,6 +4,7 @@
 
 use std::os::raw::c_char;
 
+use openssl_sys as _;
 use printf_compat::{format, output};
 
 pub mod limelight {
