@@ -207,6 +207,7 @@ impl ServerCertVerifier for NoServerNameVerification {
     }
 }
 
+#[cfg(feature = "rustls-ring")]
 pub mod ring {
     pub fn install_default() {
         #[allow(deprecated)]
