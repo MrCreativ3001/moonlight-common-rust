@@ -42,6 +42,9 @@ async fn main() {
         unique_id,
     } = Args::parse();
 
+    // Instal rustls crypto provider
+    moonlight_common::crypto::rustcrypto::rustls::ring::install_default();
+
     // Create a new client that'll use the [TokioClient] in the background to make requests
     let mut client = MoonlightClient::new(
         address.to_string(),

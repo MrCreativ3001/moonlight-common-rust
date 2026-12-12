@@ -42,12 +42,13 @@ pub fn parse_response(
 
         content
     } else {
+        // See https://github.com/MrCreativ3001/moonlight-common-rust/issues/21
         if response_finished {
-            // See https://github.com/MrCreativ3001/moonlight-common-rust/issues/21
-            // Graceful server disconnect without Content-Len should return the rest of the response as the body
+            // After server disconnect without Content-Len the rest of the response should be returned as body
             &buffer[headers_len..]
         } else {
-            &[]
+            // Wait until disconnect when no content-len header exists
+            return Ok(None);
         }
     };
 

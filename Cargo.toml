@@ -123,12 +123,12 @@ pem.workspace = true
 [[example]]
 name = "client-simple"
 path = "examples/client-simple.rs"
-required-features = ["std", "rustcrypto"]
+required-features = ["std", "rustcrypto", "rustls-ring"]
 
 [[example]]
 name = "client-stream"
 path = "examples/client-stream.rs"
-required-features = ["std", "rustcrypto"]
+required-features = ["std", "rustcrypto", "rustls-ring"]
 
 # TODO: stream c
 [[example]]
@@ -139,7 +139,7 @@ required-features = ["std", "openssl", "stream-c"]
 [[example]]
 name = "client-tokio"
 path = "examples/client-tokio.rs"
-required-features = ["tokio", "rustcrypto"]
+required-features = ["tokio", "rustcrypto", "rustls-ring"]
 
 [lib]
 doctest = false

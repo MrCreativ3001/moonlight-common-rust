@@ -206,3 +206,12 @@ impl ServerCertVerifier for NoServerNameVerification {
         self.inner.supported_verify_schemes()
     }
 }
+
+pub mod ring {
+    pub fn install_default() {
+        #[allow(deprecated)]
+        ::rustls::crypto::ring::default_provider()
+            .install_default()
+            .expect("failed to install rustls-ring crypto provider");
+    }
+}
