@@ -5,23 +5,23 @@ use std::{
 };
 
 use moonlight_common::{
-    crypto::rustcrypto::RustCryptoBackend,
-    stream::{
-        AesKey,
-        control::EstimatedRttInfo,
-        proto::{
-            Instant,
-            control::{
-                packet::{ControlPacketConfig, EnetChannel},
-                peer::{
-                    ControlConnectConfig as ControlConnectConfig2, ControlEncryptionMethod,
-                    ControlHost as ControlHost2, ControlHostConfig as ControlHostConfig2,
-                    ControlHostEvent as ControlHostEvent2, ControlPeerConfig as ControlPeerConfig2,
-                    ControlPeerId, ControlPeerRole, PacketKind,
-                },
-            },
-            runtime::{Receive, UdpStream},
+    crypto::rustcrypto,
+    proto::stream::{
+        control::peer::{
+            ControlConnectConfig as ControlConnectConfig2, ControlEncryptionMethod,
+            ControlHost as ControlHost2, ControlHostConfig as ControlHostConfig2,
+            ControlHostEvent as ControlHostEvent2, ControlPeerConfig as ControlPeerConfig2,
+            ControlPeerId, ControlPeerRole,
         },
+        runtime::{Receive, UdpStream},
+    },
+    types::{
+        Instant,
+        control::{
+            EstimatedRttInfo,
+            packet::{ControlPacketConfig, EnetChannel, PacketKind},
+        },
+        encryption::AesKey,
     },
 };
 use uniffi::{Enum, Object, Record, custom_type, deps::anyhow::Error, export, remote};
@@ -181,7 +181,7 @@ impl ControlHost {
             inner: Mutex::new(ControlHost2::new(
                 now,
                 config.into(),
-                Arc::new(RustCryptoBackend),
+                &rustcrypto::CRYPTO_PROVIDER,
             )?),
         });
 
@@ -202,7 +202,7 @@ impl ControlHost {
         &self,
         addr: SocketAddr,
         config: ControlConnectConfig,
-    ) -> Result<ControlPeerId, MoonlightError> {
+    ) -> Result<Option<ControlPeerId>, MoonlightError> {
         let mut inner = self.inner.lock().expect("lock ControlHost");
         let id = inner.connect(addr, config.into())?;
         Ok(id)

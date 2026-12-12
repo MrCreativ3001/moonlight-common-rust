@@ -11,11 +11,12 @@ members = [
     "crates/rustcrypto",
     "crates/openssl",
     "crates/tokio",
-    #"bindings",
-    #"bindings/uniffi-bindgen",
+    "bindings",
+    "bindings/uniffi-bindgen",
 ]
 
 [workspace.dependencies]
+moonlight-common = { path = "./", default-features = false }
 moonlight-common-internal = { path = "crates/internal", default-features = false }
 moonlight-common-types = { path = "crates/types", default-features = false }
 moonlight-common-crypto = { path = "crates/crypto", default-features = false }

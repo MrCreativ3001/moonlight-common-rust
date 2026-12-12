@@ -1,14 +1,14 @@
-use moonlight_common::stream::{
+use moonlight_common::types::{
     control::{
         ActiveGamepads as ActiveGamepads2, BatteryState, CompactKeyStates,
         ControllerButtons as ControllerButtons2, ControllerCapabilities as ControllerCapabilities2,
         ControllerType, KeyAction, KeyCode, KeyFlags as KeyFlags2, KeyModifiers as KeyModifiers2,
         MotionType, MouseButton, MouseButtonAction, PenButtons as PenButtons2, ToolType,
         TouchEventType,
-    },
-    proto::control::packet::{
-        ControlPacket as ControlPacket2, DS_EFFECT_PAYLOAD_SIZE, TerminationReason,
-        UTF8_TEXT_MAX_COUNT,
+        packet::{
+            ControlPacket as ControlPacket2, DS_EFFECT_PAYLOAD_SIZE, TerminationReason,
+            UTF8_TEXT_MAX_COUNT,
+        },
     },
     video::{Primary, SunshineHdrMetadata as SunshineHdrMetadata2},
 };

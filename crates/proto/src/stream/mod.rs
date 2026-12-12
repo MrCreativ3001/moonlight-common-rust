@@ -12,6 +12,7 @@ use std::{
 use moonlight_common_crypto::{SharedCryptoProvider, disabled::CRYPTO_PROVIDER_DISABLED};
 use moonlight_common_internal::ports::{DEFAULT_AUDIO_PORT, DEFAULT_VIDEO_PORT};
 use moonlight_common_types::{
+    Instant,
     audio::{AudioConfig, OpusMultistreamConfig},
     connection::{
         EncryptionFlags, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
@@ -82,8 +83,6 @@ pub mod rtsp;
 mod enet;
 pub(crate) mod fec;
 mod ip_addr;
-
-pub use sans_io_time::Instant;
 
 #[derive(Debug, Error)]
 pub enum MoonlightStreamSetupError {

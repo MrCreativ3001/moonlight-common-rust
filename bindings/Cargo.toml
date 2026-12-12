@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 moonlight-common = { workspace = true, default-features = false, features = [
-    # TODO
+    "rustcrypto",
 ] }
 uniffi.workspace = true
 thiserror.workspace = true

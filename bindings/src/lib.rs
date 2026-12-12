@@ -1,5 +1,15 @@
 use std::net::SocketAddr;
 
+use moonlight_common::{
+    proto::stream::runtime::Transmit,
+    types::{
+        Instant,
+        encryption::{AesIv, AesKey, SunshineEncryption},
+        ping::packet::SunshinePing,
+        server::{ServerType, ServerVersion},
+        video::{VideoFormat, VideoFormats as VideoFormats2},
+    },
+};
 use tracing_subscriber::util::TryInitError;
 use uniffi::{
     Error, Record, custom_type,
@@ -7,22 +17,9 @@ use uniffi::{
     remote, setup_scaffolding,
 };
 
-use moonlight_common::{
-    ServerType, ServerVersion,
-    stream::{
-        AesIv, AesKey, SunshineEncryption,
-        proto::{Instant, packet::SunshinePing, runtime::Transmit},
-        video::{VideoFormat, VideoFormats as VideoFormats2},
-    },
-    webrtc::sdp,
-};
-
-pub mod audio_stream;
 pub mod control_host;
 pub mod control_packet;
 pub mod control_serialization;
-pub mod input_batcher;
-pub mod video_stream;
 pub mod webrtc;
 
 pub mod log;
@@ -34,9 +31,7 @@ setup_scaffolding!();
 #[uniffi(flat_error)]
 pub enum MoonlightError {
     #[error("moonlight: {0}")]
-    Moonlight(#[from] moonlight_common::error::Error),
-    #[error("sdp parse: {0}")]
-    SdpParser(#[from] sdp::ParserError),
+    Moonlight(#[from] moonlight_common::types::error::Error),
     #[error("set logger: {0}")]
     Logger(#[from] TryInitError),
 }

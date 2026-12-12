@@ -1,12 +1,9 @@
-use moonlight_common::{
-    ServerVersion,
-    stream::proto::control::{
-        packet::{
-            ControlPacket as ControlPacket2, ControlPacketConfig, EnetChannel, PacketDirection,
-            RawControlPacketType,
-        },
-        peer::PacketKind,
+use moonlight_common::types::{
+    control::packet::{
+        ControlPacket as ControlPacket2, ControlPacketConfig, EnetChannel, PacketDirection,
+        PacketKind, RawControlPacketType,
     },
+    server::ServerVersion,
 };
 use uniffi::{custom_type, export, remote};
 
@@ -40,7 +37,6 @@ pub struct ControlPacketConfig {
     pub web_state: Option<RawControlPacketType>,
 }
 
-#[export]
 pub fn control_packet_config_new(
     server_version: ServerVersion,
     encrypted: bool,
@@ -48,7 +44,6 @@ pub fn control_packet_config_new(
     ControlPacketConfig::new(server_version, encrypted)
 }
 
-#[export]
 pub fn control_packet_serialize(
     config: &ControlPacketConfig,
     packet: ControlPacket,
