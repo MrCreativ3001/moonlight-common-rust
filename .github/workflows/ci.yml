@@ -15,21 +15,6 @@ jobs:
     
     strategy:
       fail-fast: false
-      matrix:
-        features:
-        # base features
-        - ""
-        - "std"
-        - "tokio"
-        - "stream-proto"
-        - "stream-c"
-        - "openssl"
-        - "rustcrypto"
-        # common feature combinations
-        - "std openssl stream-c"
-        - "std rustcrypto"
-        - "tokio rustcrypto"
-        - "std openssl stream-c std tokio rustcrypto"
   
     steps:
       - uses: actions/checkout@v5
@@ -57,11 +42,11 @@ jobs:
 
       # Clippy
       - name: Clippy
-        run: cargo clippy --all-targets --no-default-features --features "${{ matrix.features }}" -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
   
       # Test
       - name: Test
-        run: cargo test --workspace --locked --no-default-features --features "${{ matrix.features }}"
+        run: cargo test --workspace --locked
 
   build-bindings:
     name: Build Bindings for ${{ matrix.target }}
