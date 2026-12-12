@@ -307,6 +307,14 @@ impl RtspClient {
                     plaintext
                 };
 
+                // A request sent with `send_no_response` never reaches the CSeq check in
+                // `handle_input`, so consume its sequence number here. Otherwise the next
+                // request reuses it: the same CSeq and, for encrypted RTSP, the same AES-GCM
+                // nonce under the same key. moonlight-common-c increments per request too.
+                if !self.expect_response {
+                    self.sequence_number += 1;
+                }
+
                 self.receive.clear();
 
                 self.state = State::WaitResponse;
