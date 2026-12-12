@@ -11,6 +11,7 @@ pub mod crypto {
 #[cfg(feature = "tokio")]
 pub mod tokio {
     pub use moonlight_common_tokio::client::MoonlightClient;
+    pub use moonlight_common_tokio::client::magic_packet;
     pub use moonlight_common_tokio::stream::{MoonlightStream, MoonlightStreamEvent};
 }
 
