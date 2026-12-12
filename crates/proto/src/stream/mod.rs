@@ -977,74 +977,11 @@ impl MoonlightStreamSetup {
         };
 
         // -- Select Video Format
-        // Av1 is not supported in this implementation currently
-        // See https://github.com/moonlight-stream/moonlight-common-c/blob/7b026e77be62175104640e7e722b758df6d3d0d7/src/RtspConnection.c#L1090-L1136
-        let negotiated_video_format;
-
-        if self
-            .client_config
-            .server_codec_mode_support
-            .intersects(ServerCodecModeSupport::MASK_HEVC)
-            && self
-                .client_settings
-                .supported_video_formats
-                .intersects(VideoFormats::MASK_H265)
-        {
-            // H265 Rext 10
-            if self
-                .client_config
-                .server_codec_mode_support
-                .contains(ServerCodecModeSupport::HEVC_REXT10_444)
-                && self
-                    .client_settings
-                    .supported_video_formats
-                    .contains(VideoFormats::H265_REXT10_444)
-            {
-                negotiated_video_format = VideoFormat::H265Rext10_444;
-            } else
-            // H265 Main 10
-            if self
-                .client_config
-                .server_codec_mode_support
-                .contains(ServerCodecModeSupport::HEVC_MAIN10)
-                && self
-                    .client_settings
-                    .supported_video_formats
-                    .contains(VideoFormats::H265_MAIN10)
-            {
-                negotiated_video_format = VideoFormat::H265Main10;
-            } else
-            // H265 Rext 8
-            if self
-                .client_config
-                .server_codec_mode_support
-                .contains(ServerCodecModeSupport::HEVC_REXT8_444)
-                && self
-                    .client_settings
-                    .supported_video_formats
-                    .contains(VideoFormats::H265_REXT8_444)
-            {
-                negotiated_video_format = VideoFormat::H265Rext8_444;
-            } else {
-                negotiated_video_format = VideoFormat::H265;
-            }
-        } else {
-            // H264 High 8
-            if self
-                .client_config
-                .server_codec_mode_support
-                .contains(ServerCodecModeSupport::H264_HIGH8_444)
-                && self
-                    .client_settings
-                    .supported_video_formats
-                    .contains(VideoFormats::H264_HIGH8_444)
-            {
-                negotiated_video_format = VideoFormat::H264High8_444;
-            } else {
-                // Default H264
-                negotiated_video_format = VideoFormat::H264;
-            }
-        }
+        let negotiated_video_format = select_video_format(
+            self.client_config.server_codec_mode_support,
+            server_sdp.video_formats,
+            self.client_settings.supported_video_formats,
+        );
 
         // Repair percent
         // https://github.com/moonlight-stream/moonlight-common-c/blob/435bc6a5a4852c90cfb037de1378c0334ed36d8e/src/SdpGenerator.c#L224-L230
@@ -1131,5 +1068,131 @@ fn soonest(a: impl Into<Option<Instant>>, b: impl Into<Option<Instant>>) -> Opti
         (Some(a), None) => Some(a),
         (None, Some(b)) => Some(b),
         (None, None) => None,
+    }
+}
+
+/// Selects the video format like moonlight-common-c does:
+/// AV1 first (when the client supports it and the DESCRIBE response contains "AV1/90000"),
+/// then HEVC, then H264.
+///
+/// See https://github.com/moonlight-stream/moonlight-common-c/blob/7b026e77be62175104640e7e722b758df6d3d0d7/src/RtspConnection.c#L1090-L1136
+fn select_video_format(
+    server_codec_mode_support: ServerCodecModeSupport,
+    server_sdp_video_formats: VideoFormats,
+    supported_video_formats: VideoFormats,
+) -> VideoFormat {
+    let server = server_codec_mode_support;
+    let client = supported_video_formats;
+
+    if client.intersects(VideoFormats::MASK_AV1)
+        && server_sdp_video_formats.intersects(VideoFormats::MASK_AV1)
+    {
+        if server.contains(ServerCodecModeSupport::AV1_HIGH10_444)
+            && client.contains(VideoFormats::AV1_HIGH10_444)
+        {
+            VideoFormat::Av1High10_444
+        } else if server.contains(ServerCodecModeSupport::AV1_MAIN10)
+            && client.contains(VideoFormats::AV1_MAIN10)
+        {
+            VideoFormat::Av1Main10
+        } else if server.contains(ServerCodecModeSupport::AV1_HIGH8_444)
+            && client.contains(VideoFormats::AV1_HIGH8_444)
+        {
+            VideoFormat::Av1High8_444
+        } else {
+            VideoFormat::Av1Main8
+        }
+    } else if server.intersects(ServerCodecModeSupport::MASK_HEVC)
+        && client.intersects(VideoFormats::MASK_H265)
+    {
+        if server.contains(ServerCodecModeSupport::HEVC_REXT10_444)
+            && client.contains(VideoFormats::H265_REXT10_444)
+        {
+            VideoFormat::H265Rext10_444
+        } else if server.contains(ServerCodecModeSupport::HEVC_MAIN10)
+            && client.contains(VideoFormats::H265_MAIN10)
+        {
+            VideoFormat::H265Main10
+        } else if server.contains(ServerCodecModeSupport::HEVC_REXT8_444)
+            && client.contains(VideoFormats::H265_REXT8_444)
+        {
+            VideoFormat::H265Rext8_444
+        } else {
+            VideoFormat::H265
+        }
+    } else if server.contains(ServerCodecModeSupport::H264_HIGH8_444)
+        && client.contains(VideoFormats::H264_HIGH8_444)
+    {
+        VideoFormat::H264High8_444
+    } else {
+        VideoFormat::H264
+    }
+}
+
+#[cfg(test)]
+mod select_video_format_tests {
+    use super::{ServerCodecModeSupport, VideoFormat, VideoFormats, select_video_format};
+
+    const SERVER_ALL: ServerCodecModeSupport = ServerCodecModeSupport::H264
+        .union(ServerCodecModeSupport::HEVC)
+        .union(ServerCodecModeSupport::HEVC_MAIN10)
+        .union(ServerCodecModeSupport::AV1_MAIN8)
+        .union(ServerCodecModeSupport::AV1_MAIN10);
+
+    fn sdp_with_av1() -> VideoFormats {
+        VideoFormats::MASK_H264 | VideoFormats::MASK_H265 | VideoFormats::MASK_AV1
+    }
+
+    #[test]
+    fn av1_only_client_gets_av1() {
+        // Before this fix the client got H264 here and the stream failed
+        assert!(matches!(
+            select_video_format(SERVER_ALL, sdp_with_av1(), VideoFormats::AV1_MAIN8),
+            VideoFormat::Av1Main8
+        ));
+    }
+
+    #[test]
+    fn av1_main10_preferred_when_supported() {
+        assert!(matches!(
+            select_video_format(
+                SERVER_ALL,
+                sdp_with_av1(),
+                VideoFormats::AV1_MAIN8 | VideoFormats::AV1_MAIN10
+            ),
+            VideoFormat::Av1Main10
+        ));
+    }
+
+    #[test]
+    fn av1_preferred_over_hevc() {
+        assert!(matches!(
+            select_video_format(
+                SERVER_ALL,
+                sdp_with_av1(),
+                VideoFormats::H264 | VideoFormats::H265 | VideoFormats::AV1_MAIN8
+            ),
+            VideoFormat::Av1Main8
+        ));
+    }
+
+    #[test]
+    fn no_av1_in_describe_falls_back_to_hevc() {
+        assert!(matches!(
+            select_video_format(
+                SERVER_ALL,
+                VideoFormats::MASK_H264 | VideoFormats::MASK_H265,
+                VideoFormats::H264 | VideoFormats::H265 | VideoFormats::AV1_MAIN8
+            ),
+            VideoFormat::H265
+        ));
+    }
+
+    #[test]
+    fn h264_only_client_gets_h264() {
+        assert!(matches!(
+            select_video_format(SERVER_ALL, sdp_with_av1(), VideoFormats::H264),
+            VideoFormat::H264
+        ));
     }
 }

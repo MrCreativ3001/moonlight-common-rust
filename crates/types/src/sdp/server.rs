@@ -81,8 +81,15 @@ impl ServerSessionDescription {
                 // https://github.com/LizardByte/Sunshine/blob/7228c2553c393739c3387d5a152c9b255be2328f/src/rtsp.cpp#L793
                 // https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L1091
                 parsed.video_formats |= VideoFormats::MASK_H265;
-            } else if attribute.key == "AV1/90000" {
-                // If the server supports AV1
+            } else if attribute.key.contains("AV1/90000")
+                || attribute
+                    .value
+                    .as_deref()
+                    .is_some_and(|value| value.contains("AV1/90000"))
+            {
+                // If the server supports AV1. Sunshine sends "a=rtpmap:98 AV1/90000", which parses
+                // as key "rtpmap" with value "98 AV1/90000", so look at the value as well
+                // (moonlight-common-c searches the whole payload).
                 // See
                 // https://github.com/LizardByte/Sunshine/blob/7228c2553c393739c3387d5a152c9b255be2328f/src/rtsp.cpp#L797
                 // https://github.com/moonlight-stream/moonlight-common-c/blob/b126e481a195fdc7152d211def17190e3434bcce/src/RtspConnection.c#L1076C103-L1076C112
@@ -104,5 +111,36 @@ impl ServerSessionDescription {
         }
 
         Ok(parsed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ServerSessionDescription;
+    use crate::{sdp::SessionDescription, video::VideoFormats};
+
+    #[test]
+    fn sunshine_describe_advertises_hevc_and_av1() {
+        // The video lines as Sunshine writes them in its DESCRIBE response
+        let sdp = "a=x-ss-general.featureFlags:3\r\nsprop-parameter-sets=AAAAAU\r\na=rtpmap:98 AV1/90000\r\n"
+            .parse::<SessionDescription>()
+            .unwrap();
+
+        let parsed = ServerSessionDescription::parse(sdp).unwrap();
+
+        assert!(parsed.video_formats.contains(VideoFormats::MASK_H264));
+        assert!(parsed.video_formats.contains(VideoFormats::MASK_H265));
+        assert!(parsed.video_formats.contains(VideoFormats::MASK_AV1));
+    }
+
+    #[test]
+    fn describe_without_av1_line_has_no_av1() {
+        let sdp = "a=x-ss-general.featureFlags:3\r\nsprop-parameter-sets=AAAAAU\r\n"
+            .parse::<SessionDescription>()
+            .unwrap();
+
+        let parsed = ServerSessionDescription::parse(sdp).unwrap();
+
+        assert!(!parsed.video_formats.intersects(VideoFormats::MASK_AV1));
     }
 }
