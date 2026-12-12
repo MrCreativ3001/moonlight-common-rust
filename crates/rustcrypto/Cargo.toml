@@ -46,8 +46,8 @@ cbc = { version = "0.1.2", default-features = false, features = [
 ] }
 
 # Rustls
-rustls = { version = "0.23.46", default-features = false, features = ["std"] }
-rustls-pki-types = "1.14.0"
+rustls = { version = "0.23.49", default-features = false, features = ["std"] }
+rustls-pki-types = "1.16.0"
 
 [features]
 rustls-ring = ["rustls/ring"]

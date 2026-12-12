@@ -38,19 +38,19 @@ serde = { version = "1.0.228", features = ["derive"] }
 
 bitflags = "2.9.1"
 num = "0.4.3"
-num-derive = "0.4.2"
+num-derive = "0.5.1"
 num-traits = "0.2.19"
 
 smallvec = "1.15.1"
 hex = "0.4.3"
 uuid = { version = "1.23.4", features = ["v4", "js"] }
 bytes = "1.12.0"
-pem = "3.0.6"
+pem = "4.0.0"
 
 uniffi = "0.31.0"
 
-openssl-sys = "0.9.109"
-openssl = "0.10.73"
+openssl-sys = "0.9.118"
+openssl = "0.10.82"
 
 [workspace.lints.rust]
 unused_crate_dependencies = "warn"
@@ -118,11 +118,6 @@ venator = { version = "1.1.0" }
 
 # Other
 pem.workspace = true
-
-# openssl version above this version don't compile in cross-rs (x86_64-pc-windows-gnu)
-# See https://github.com/openssl/openssl/issues/29818
-openssl-src = "=300.5.3"
-openssl-sys = "=0.9.109"
 
 # TODO: should there be a std impl?
 [[example]]

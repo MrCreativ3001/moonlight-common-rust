@@ -10,7 +10,7 @@ moonlight-common-types.workspace = true
 
 tracing.workspace = true
 
-sdp-types = "0.1.8"
+sdp-types = "0.3.2"
 
 [lints]
 workspace = true

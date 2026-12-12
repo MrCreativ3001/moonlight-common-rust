@@ -16,8 +16,8 @@ default = ["vendored", "openssl-sys/vendored"]
 vendored = ["dep:cmake"]
 
 [build-dependencies]
-bindgen = "0.72.1"
-cmake = { version = "0.1.57", optional = true }
+bindgen = "0.73.2"
+cmake = { version = "0.1.58", optional = true }
 
 [lints]
 workspace = true

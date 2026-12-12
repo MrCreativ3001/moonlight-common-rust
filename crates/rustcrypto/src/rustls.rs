@@ -49,6 +49,8 @@ where
         client_private_key: PrivateKey,
         server_certificate: Certificate,
     ) -> Result<Box<dyn TlsConnection>, Error> {
+        let tls_provider = T::rustls_provider()?;
+
         let mut cert_store = RootCertStore::empty();
 
         let server_certificate = CertificateDer::from_slice(&server_certificate.der).into_owned();
@@ -56,10 +58,11 @@ where
             .add(server_certificate)
             .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
-        let server_verifier = WebPkiServerVerifier::builder(Arc::new(cert_store))
-            .allow_unknown_revocation_status()
-            .build()
-            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
+        let server_verifier =
+            WebPkiServerVerifier::builder_with_provider(Arc::new(cert_store), tls_provider.clone())
+                .allow_unknown_revocation_status()
+                .build()
+                .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
 
         let server_name = ServerName::try_from(server_name.to_string())
             .map_err(|err| Error::Other(err.into()))?;
@@ -70,7 +73,7 @@ where
             .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?
             .clone_key();
 
-        let mut config = rustls::ClientConfig::builder_with_provider(T::rustls_provider()?)
+        let mut config = rustls::ClientConfig::builder_with_provider(tls_provider)
             .with_protocol_versions(ALL_VERSIONS)
             .map_err(|err| Error::Other(Box::new(err)))?
             .dangerous()
