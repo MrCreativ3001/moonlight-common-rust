@@ -11,6 +11,8 @@ pub mod __tests;
 
 pub mod disabled;
 
+pub mod random;
+
 pub type SharedCryptoProvider = &'static CryptoProvider;
 
 #[derive(Clone, Copy)]
