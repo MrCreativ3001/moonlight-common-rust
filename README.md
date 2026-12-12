@@ -29,7 +29,7 @@ This design allows the same protocol implementation to be reused across native a
 ||Foundation Sunshine|✅|✅|
 |**Video Codec**|H264|✅|✅|
 ||H265|✅|✅|
-||AV1|❌|✅|
+||AV1|✅|✅|
 |**Video Encoding Features**|Reference Frame Invalidation[^1]|❌|✅|
 ||Long Term Reference Frames[^2]|❌|✅|
 |**Encryption**|RTSP Encryption|✅|✅|
