@@ -1,11 +1,10 @@
 use std::str::FromStr;
 
+use moonlight_common_internal::parsing::parse_number_as_bool;
+use moonlight_common_types::error::Error;
 use sdp_types::Session;
 
-use crate::{
-    error::{Error, parse_number_as_bool},
-    webrtc::{bool_to_number_str, push},
-};
+use crate::{bool_to_number_str, from_parser_err, push};
 
 const ERROR_CONTEXT: &str = "webrtc sdp answer";
 
@@ -20,7 +19,8 @@ impl FromStr for WebRTCSessionAnswer {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let session = Session::parse(s.as_bytes())?;
+        let session =
+            Session::parse(s.as_bytes()).map_err(|err| from_parser_err(err, ERROR_CONTEXT))?;
 
         Self::from_sdp(&session)
     }

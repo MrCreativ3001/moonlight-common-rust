@@ -1,0 +1,16 @@
+[package]
+name = "moonlight-common-webrtc"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+moonlight-common-internal.workspace = true
+moonlight-common-types.workspace = true
+
+tracing.workspace = true
+
+sdp-types = "0.1.8"
+
+[lints]
+workspace = true

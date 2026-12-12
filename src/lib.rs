@@ -16,3 +16,6 @@ pub mod tokio {
 
 pub use moonlight_common_proto as proto;
 pub use moonlight_common_types as types;
+
+#[cfg(feature = "webrtc")]
+pub use moonlight_common_webrtc as webrtc;

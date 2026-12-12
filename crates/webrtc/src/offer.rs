@@ -1,10 +1,10 @@
 use std::str::FromStr;
 
+use moonlight_common_internal::parsing::{parse_number_as_bool, parse_u32};
+use moonlight_common_types::{error::Error, video::VideoFormats};
 use sdp_types::Session;
 
-use crate::error::{Error, parse_number_as_bool, parse_u32};
-use crate::stream::video::VideoFormats;
-use crate::webrtc::{bool_to_number_str, push};
+use crate::{bool_to_number_str, from_parser_err, push};
 
 const ERROR_CONTEXT: &str = "webrtc sdp offer";
 
@@ -26,7 +26,8 @@ impl FromStr for WebRTCSessionOffer {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let session = Session::parse(s.as_bytes())?;
+        let session =
+            Session::parse(s.as_bytes()).map_err(|err| from_parser_err(err, ERROR_CONTEXT))?;
 
         Self::from_sdp(&session)
     }

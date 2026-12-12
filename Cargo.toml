@@ -13,6 +13,7 @@ members = [
     "crates/tokio",
     "bindings",
     "bindings/uniffi-bindgen",
+    "crates/webrtc",
 ]
 
 [workspace.dependencies]
@@ -24,6 +25,7 @@ moonlight-common-rustcrypto = { path = "crates/rustcrypto", default-features = f
 moonlight-common-openssl = { path = "crates/openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
+moonlight-common-webrtc = { path = "crates/webrtc", default-features = false }
 # TODO: make a high level crate that wraps sys like common-tokio
 # moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
 
@@ -70,8 +72,7 @@ moonlight-common-openssl = { workspace = true, optional = true }
 
 moonlight-common-tokio = { workspace = true, optional = true }
 
-# Webrtc
-sdp-types = "0.1.8"
+moonlight-common-webrtc = { workspace = true, optional = true }
 
 [features]
 default = ["tokio", "rustcrypto", "rustls-ring"]
@@ -86,6 +87,8 @@ rustcrypto = ["dep:moonlight-common-rustcrypto"]
 rustls-ring = ["rustcrypto", "moonlight-common-rustcrypto/rustls-ring"]
 
 openssl = ["dep:moonlight-common-openssl"]
+
+webrtc = ["dep:moonlight-common-webrtc"]
 
 [lints]
 workspace = true

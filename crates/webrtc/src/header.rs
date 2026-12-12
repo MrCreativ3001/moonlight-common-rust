@@ -1,8 +1,7 @@
 use std::fmt::{self, Display};
 
+use moonlight_common_types::error::Error;
 use tracing::{Level, debug, instrument};
-
-use crate::error::Error;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum WebRTCLinkHeader {

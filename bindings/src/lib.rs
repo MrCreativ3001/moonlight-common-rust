@@ -9,6 +9,7 @@ use moonlight_common::{
         server::{ServerType, ServerVersion},
         video::{VideoFormat, VideoFormats as VideoFormats2},
     },
+    webrtc::sdp::ParserError,
 };
 use tracing_subscriber::util::TryInitError;
 use uniffi::{
@@ -32,6 +33,8 @@ setup_scaffolding!();
 pub enum MoonlightError {
     #[error("moonlight: {0}")]
     Moonlight(#[from] moonlight_common::types::error::Error),
+    #[error("parse sdp: {0}")]
+    ParseSession(#[from] ParserError),
     #[error("set logger: {0}")]
     Logger(#[from] TryInitError),
 }
