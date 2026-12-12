@@ -70,6 +70,10 @@ use crate::stream::{
 // - https://github.com/ClassicOldSong/Apollo/blob/a40b179886856bba1dfe311f430a25b9f3c44390/src/nvhttp.cpp#L882-L1013
 // - OTP pairing?
 
+#[cfg(test)]
+#[path = "setup_tests.rs"]
+mod tests;
+
 pub mod audio;
 pub mod control;
 pub mod microphone;
@@ -1071,9 +1075,9 @@ fn soonest(a: impl Into<Option<Instant>>, b: impl Into<Option<Instant>>) -> Opti
     }
 }
 
-/// Selects the video format like moonlight-common-c does:
-/// AV1 first (when the client supports it and the DESCRIBE response contains "AV1/90000"),
-/// then HEVC, then H264.
+/// Selects the video format.
+///
+/// The order is AV1 then HEVC, then H264.
 ///
 /// See https://github.com/moonlight-stream/moonlight-common-c/blob/7b026e77be62175104640e7e722b758df6d3d0d7/src/RtspConnection.c#L1090-L1136
 fn select_video_format(
@@ -1126,73 +1130,5 @@ fn select_video_format(
         VideoFormat::H264High8_444
     } else {
         VideoFormat::H264
-    }
-}
-
-#[cfg(test)]
-mod select_video_format_tests {
-    use super::{ServerCodecModeSupport, VideoFormat, VideoFormats, select_video_format};
-
-    const SERVER_ALL: ServerCodecModeSupport = ServerCodecModeSupport::H264
-        .union(ServerCodecModeSupport::HEVC)
-        .union(ServerCodecModeSupport::HEVC_MAIN10)
-        .union(ServerCodecModeSupport::AV1_MAIN8)
-        .union(ServerCodecModeSupport::AV1_MAIN10);
-
-    fn sdp_with_av1() -> VideoFormats {
-        VideoFormats::MASK_H264 | VideoFormats::MASK_H265 | VideoFormats::MASK_AV1
-    }
-
-    #[test]
-    fn av1_only_client_gets_av1() {
-        // Before this fix the client got H264 here and the stream failed
-        assert!(matches!(
-            select_video_format(SERVER_ALL, sdp_with_av1(), VideoFormats::AV1_MAIN8),
-            VideoFormat::Av1Main8
-        ));
-    }
-
-    #[test]
-    fn av1_main10_preferred_when_supported() {
-        assert!(matches!(
-            select_video_format(
-                SERVER_ALL,
-                sdp_with_av1(),
-                VideoFormats::AV1_MAIN8 | VideoFormats::AV1_MAIN10
-            ),
-            VideoFormat::Av1Main10
-        ));
-    }
-
-    #[test]
-    fn av1_preferred_over_hevc() {
-        assert!(matches!(
-            select_video_format(
-                SERVER_ALL,
-                sdp_with_av1(),
-                VideoFormats::H264 | VideoFormats::H265 | VideoFormats::AV1_MAIN8
-            ),
-            VideoFormat::Av1Main8
-        ));
-    }
-
-    #[test]
-    fn no_av1_in_describe_falls_back_to_hevc() {
-        assert!(matches!(
-            select_video_format(
-                SERVER_ALL,
-                VideoFormats::MASK_H264 | VideoFormats::MASK_H265,
-                VideoFormats::H264 | VideoFormats::H265 | VideoFormats::AV1_MAIN8
-            ),
-            VideoFormat::H265
-        ));
-    }
-
-    #[test]
-    fn h264_only_client_gets_h264() {
-        assert!(matches!(
-            select_video_format(SERVER_ALL, sdp_with_av1(), VideoFormats::H264),
-            VideoFormat::H264
-        ));
     }
 }
