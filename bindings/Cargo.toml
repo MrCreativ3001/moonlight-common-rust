@@ -16,12 +16,10 @@ tracing-subscriber = "0.3.23"
 tracing = "0.1.44"
 
 [features]
-web = ["uniffi/wasm-unstable-single-threaded"]
+web = ["uniffi/wasm-unstable-single-threaded", "moonlight-common/web"]
 
 [lib]
 crate-type = ["rlib", "cdylib", "staticlib"]
-test = false
-doctest = false
 
 [lints]
 workspace = true

@@ -90,6 +90,9 @@ openssl = ["dep:moonlight-common-openssl"]
 
 webrtc = ["dep:moonlight-common-webrtc"]
 
+# Other platforms
+web = ["moonlight-common-rustcrypto/web"]
+
 [lints]
 workspace = true
 
