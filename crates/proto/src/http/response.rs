@@ -84,9 +84,9 @@ pub fn parse_response(
     }
 
     if body.len() > 4000 {
-        debug!(response = ?response, body = ?String::from_utf8_lossy(body), "parsed http response");
-    } else {
         debug!(response = ?response, body = %"BYTES", body_len = body.len(), "parsed http response");
+    } else {
+        debug!(response = ?response, body = ?String::from_utf8_lossy(body), "parsed http response");
     }
 
     Ok(Some(
