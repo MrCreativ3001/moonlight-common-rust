@@ -452,6 +452,106 @@ fn rtsp_send_no_response_instant_disconnect() {
     assert_eq!(rtsp.poll_output().unwrap(), RtspOutput::Timeout);
 }
 
+fn options_request(target: &str) -> RtspRequest {
+    RtspRequest {
+        message: RtspRequestMessage {
+            command: RtspCommand::Options,
+            target: target.to_string(),
+            protocol: RtspProtocol::V1_0,
+        },
+        options: vec![],
+        payload: None,
+    }
+}
+
+fn describe_request(target: &str) -> RtspRequest {
+    RtspRequest {
+        message: RtspRequestMessage {
+            command: RtspCommand::Describe,
+            target: target.to_string(),
+            protocol: RtspProtocol::V1_0,
+        },
+        options: vec![],
+        payload: None,
+    }
+}
+
+/// Sends a request without a response (like OPTIONS) and returns the bytes written for the
+/// request that follows it.
+fn second_request_after_no_response(rtsp: &mut RtspClient, target: &str) -> Vec<u8> {
+    rtsp.send_no_response(options_request(target)).unwrap();
+    assert!(matches!(
+        rtsp.poll_output().unwrap(),
+        RtspOutput::Connect { .. }
+    ));
+    assert!(matches!(
+        rtsp.poll_output().unwrap(),
+        RtspOutput::Write { .. }
+    ));
+    rtsp.handle_input(RtspInput::Disconnected).unwrap();
+    assert_eq!(
+        rtsp.poll_output().unwrap(),
+        RtspOutput::Response { response: None }
+    );
+
+    rtsp.send(describe_request(target)).unwrap();
+    assert!(matches!(
+        rtsp.poll_output().unwrap(),
+        RtspOutput::Connect { .. }
+    ));
+    match rtsp.poll_output().unwrap() {
+        RtspOutput::Write { data } => data,
+        other => panic!("expected a write, got {other:?}"),
+    }
+}
+
+#[test]
+fn rtsp_sequence_number_advances_after_no_response() {
+    let target = "rtsp://192.168.178.140:48010";
+    let mut rtsp = RtspClient::new_unencrypted(RtspClientConfig {
+        remote_addr: SocketAddr::new(Ipv4Addr::new(192, 168, 178, 139).into(), 49010),
+        rtsp_target: target.parse().unwrap(),
+        client_version: 14,
+        aes_key: None,
+    });
+
+    let data = second_request_after_no_response(&mut rtsp, target);
+    let text = String::from_utf8(data).unwrap();
+    assert!(
+        text.contains("\r\nCSeq: 2\r\n"),
+        "the request after OPTIONS must use CSeq 2, got: {text}"
+    );
+
+    // The response to that request carries CSeq 2 and must be accepted
+    let response = "RTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n";
+    rtsp.handle_input(RtspInput::Receive(response.as_bytes()))
+        .unwrap();
+    rtsp.handle_input(RtspInput::Disconnected).unwrap();
+    assert!(matches!(
+        rtsp.poll_output().unwrap(),
+        RtspOutput::Response { response: Some(_) }
+    ));
+}
+
+#[test]
+fn encrypted_sequence_number_advances_after_no_response() {
+    let target = "rtspenc://192.168.178.140:48010";
+    let mut rtsp = RtspClient::new(
+        RtspClientConfig {
+            remote_addr: SocketAddr::new(Ipv4Addr::new(192, 168, 178, 139).into(), 49010),
+            rtsp_target: target.parse().unwrap(),
+            client_version: 14,
+            aes_key: Some(AesKey([67; 16])),
+        },
+        &moonlight_common_rustcrypto::CRYPTO_PROVIDER,
+    );
+
+    let data = second_request_after_no_response(&mut rtsp, target);
+    // Bytes 4..8 of the encrypted header hold the sequence number, which is also the nonce.
+    // Hosts with replay protection reject a repeated value.
+    assert_eq!(&data[4..8], &2u32.to_be_bytes());
+}
+
 #[test]
 fn send_receive_encrypted() {
     let mut rtsp = RtspClient::new(
