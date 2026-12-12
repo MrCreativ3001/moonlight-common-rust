@@ -8,8 +8,8 @@ members = [
     "crates/proto",
     "crates/moonlight-common-sys",
     "crates/crypto",
-    "crates/rustcrypto",
-    "crates/openssl",
+    "crates/crypto-rustcrypto",
+    "crates/crypto-openssl",
     "crates/tokio",
     "bindings",
     "bindings/uniffi-bindgen",
@@ -21,8 +21,8 @@ moonlight-common = { path = "./", default-features = false }
 moonlight-common-internal = { path = "crates/internal", default-features = false }
 moonlight-common-types = { path = "crates/types", default-features = false }
 moonlight-common-crypto = { path = "crates/crypto", default-features = false }
-moonlight-common-rustcrypto = { path = "crates/rustcrypto", default-features = false }
-moonlight-common-openssl = { path = "crates/openssl", default-features = false }
+moonlight-common-rustcrypto = { path = "crates/crypto-rustcrypto", default-features = false }
+moonlight-common-openssl = { path = "crates/crypto-openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
 moonlight-common-webrtc = { path = "crates/webrtc", default-features = false }
