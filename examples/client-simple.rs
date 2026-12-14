@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use std::fs;
+use tokio::fs;
 
 use clap::Parser;
 use moonlight_common::tokio::MoonlightClient;
@@ -86,7 +86,9 @@ async fn main() {
     // -- Save all app images to the client directory by app name
 
     // Create folder for the app images
-    fs::create_dir_all(format!("{EXAMPLE_DATA_DIR}/apps/")).unwrap();
+    fs::create_dir_all(format!("{EXAMPLE_DATA_DIR}/apps/"))
+        .await
+        .unwrap();
 
     // Get all apps the host has
     let apps = client.app_list().await.unwrap();
@@ -101,6 +103,7 @@ async fn main() {
             format!("{EXAMPLE_DATA_DIR}/apps/{}.png", app.title),
             app_image_bytes,
         )
+        .await
         .unwrap();
     }
 }
