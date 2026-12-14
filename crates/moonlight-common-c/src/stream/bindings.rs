@@ -13,9 +13,11 @@ use moonlight_common_sys::limelight::{
     STAGE_INPUT_STREAM_START, STAGE_MAX, STAGE_NAME_RESOLUTION, STAGE_NONE, STAGE_PLATFORM_INIT,
     STAGE_RTSP_HANDSHAKE, STAGE_VIDEO_STREAM_INIT, STAGE_VIDEO_STREAM_START,
 };
+use moonlight_common_types::{
+    connection::{EncryptionFlags, StreamingConfig},
+    video::{ColorRange, ColorSpace, VideoFormats},
+};
 use num_derive::FromPrimitive;
-
-use crate::stream::{ColorRange, ColorSpace, EncryptionFlags, StreamingConfig, VideoFormats};
 
 // --------------- Stream ---------------
 

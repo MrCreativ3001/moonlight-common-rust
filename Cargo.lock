@@ -1055,11 +1055,11 @@ dependencies = [
  "clap",
  "gstreamer",
  "gstreamer-app",
+ "moonlight-common-c",
  "moonlight-common-crypto",
  "moonlight-common-openssl",
  "moonlight-common-proto",
  "moonlight-common-rustcrypto",
- "moonlight-common-std",
  "moonlight-common-tokio",
  "moonlight-common-types",
  "moonlight-common-webrtc",
@@ -1079,6 +1079,25 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uniffi",
+]
+
+[[package]]
+name = "moonlight-common-c"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "bytes",
+ "moonlight-common-crypto",
+ "moonlight-common-proto",
+ "moonlight-common-sys",
+ "moonlight-common-types",
+ "num",
+ "num-derive",
+ "num-traits",
+ "smallvec",
+ "thiserror",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -1160,19 +1179,6 @@ dependencies = [
  "thiserror",
  "tracing",
  "x509-cert",
-]
-
-[[package]]
-name = "moonlight-common-std"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "moonlight-common-crypto",
- "moonlight-common-proto",
- "moonlight-common-types",
- "thiserror",
- "tracing",
- "uuid",
 ]
 
 [[package]]

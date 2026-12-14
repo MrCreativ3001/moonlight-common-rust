@@ -45,7 +45,7 @@ async fn main() {
     // Instal rustls crypto provider
     moonlight_common::crypto::rustcrypto::rustls::ring::install_default();
 
-    // Create a new client that'll use the [TokioClient] in the background to make requests
+    // Create a new client
     let mut client = MoonlightClient::new(
         address.to_string(),
         port,
@@ -157,7 +157,7 @@ async fn main() {
     let mut video_decoder = GStreamerVideoDecoder::new().unwrap();
 
     // -- Start Stream
-    // Initialize the starting phase on the server
+    // Start a stream
     let mut stream = client
         .start_stream(settings, VideoCapabilities::default(), app.id)
         .await

@@ -20,24 +20,23 @@ use moonlight_common_sys::limelight::{
     PAUDIO_RENDERER_CALLBACKS, PCONNECTION_LISTENER_CALLBACKS, PDECODER_RENDERER_CALLBACKS,
     PSERVER_INFORMATION, PSTREAM_CONFIGURATION,
 };
-
-use crate::{
-    ServerVersion,
-    error::Error,
-    stream::{
-        HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings, RawHostFeatures,
-        audio::AudioDecoder,
-        c::connection::ConnectionListenerC,
-        connection::ConnectionListener,
-        control::{
-            ActiveGamepads, BatteryState, ControlPacketNotSupported, ControllerButtons,
-            ControllerCapabilities, ControllerType, EstimatedRttInfo, KeyAction, KeyCode, KeyFlags,
-            KeyModifiers, MotionType, MouseButton, MouseButtonAction, PacketSendError,
-            TouchEventType,
-        },
-        video::VideoDecoder,
+use moonlight_common_types::{
+    audio::AudioDecoder,
+    connection::{
+        ConnectionListener, HostFeatures, MoonlightStreamConfig, MoonlightStreamSettings,
+        RawHostFeatures,
     },
+    control::{
+        ActiveGamepads, BatteryState, ControlPacketNotSupported, ControllerButtons,
+        ControllerCapabilities, ControllerType, EstimatedRttInfo, KeyAction, KeyCode, KeyFlags,
+        KeyModifiers, MotionType, MouseButton, MouseButtonAction, PacketSendError, TouchEventType,
+    },
+    error::Error,
+    server::ServerVersion,
+    video::VideoDecoder,
 };
+
+use crate::stream::connection::ConnectionListenerC;
 
 pub mod audio;
 pub mod bindings;

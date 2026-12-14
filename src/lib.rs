@@ -15,10 +15,10 @@ pub mod tokio {
     pub use moonlight_common_tokio::stream::{MoonlightStream, MoonlightStreamEvent};
 }
 
-#[cfg(feature = "std")]
-pub mod std {
-    pub use moonlight_common_std::MoonlightClient;
-    pub use moonlight_common_std::magic_packet;
+#[cfg(feature = "common-c")]
+pub mod common_c {
+    pub use moonlight_common_c::client::MoonlightClient;
+    pub use moonlight_common_c::magic_packet;
 }
 
 pub use moonlight_common_proto as proto;

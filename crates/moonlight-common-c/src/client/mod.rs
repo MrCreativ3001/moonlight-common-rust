@@ -1,24 +1,30 @@
 use bytes::Bytes;
-use moonlight_common_crypto::{Certificate, PrivateKey, SharedCryptoProvider};
+use moonlight_common_crypto::{
+    Certificate, PrivateKey, SharedCryptoProvider, random::CryptoProviderGenRandom,
+};
 use moonlight_common_proto::pair::client::{ClientPairing, ClientPairingOutput};
 use moonlight_common_types::{
     app::{App, AppId},
-    connection::MoonlightStreamSettings,
+    audio::AudioDecoder,
+    connection::{ConnectionListener, MoonlightStreamConfig, MoonlightStreamSettings},
+    encryption::{AesIv, AesKey, SunshineEncryption},
     error::Error,
     http::{
         ClientInfo, DEFAULT_HTTP_PAIR_TIMEOUT, DEFAULT_HTTP_TIMEOUT, DEFAULT_UNIQUE_ID,
         app_list::{AppListEndpoint, AppListRequest},
         box_art::{AppBoxArtEndpoint, AppBoxArtRequest},
         cancel::{CancelEndpoint, CancelRequest},
+        launch::{ClientStreamRequest, LaunchEndpoint},
         pair::{PairEndpoint, PairPin},
+        resume::ResumeEndpoint,
         server_info::{ServerInfoEndpoint, ServerInfoRequest, ServerInfoResponse},
         unpair::{UnpairEndpoint, UnpairRequest},
     },
-    video::VideoCapabilities,
+    video::VideoDecoder,
 };
 use tracing::{Level, instrument, warn};
 
-pub mod magic_packet;
+use crate::stream::{MoonlightInstance, MoonlightStream, connection::ConnectionListenerC};
 
 mod request;
 
@@ -333,89 +339,92 @@ impl MoonlightClient {
         Ok(bytes)
     }
 
-    pub async fn start_stream(
+    pub fn start_stream(
         &mut self,
-        _settings: MoonlightStreamSettings,
-        _video_capabilities: VideoCapabilities,
-        _app_id: AppId,
-    ) -> Result<(), Error> {
-        #[allow(clippy::todo)]
-        {
-            todo!()
-        }
+        instance: &MoonlightInstance,
+        settings: MoonlightStreamSettings,
+        app_id: AppId,
+        connection_listener: impl ConnectionListener + Send + 'static,
+        connection_listener_c: impl ConnectionListenerC + Send + 'static,
+        video_decoder: impl VideoDecoder + Send + 'static,
+        audio_decoder: impl AudioDecoder + Send + 'static,
+    ) -> Result<MoonlightStream, Error> {
+        self.clear_cache();
+        let info = self.server_info()?;
 
-        // self.clear_cache();
-        // let info = self.server_info()?;
+        let key = AesKey::new_random(self.crypto_provider)?;
 
-        // let key = AesKey::new_random(self.crypto_provider)?;
+        let iv = AesIv::new_random(self.crypto_provider)?;
 
-        // let iv = AesIv::new_random(self.crypto_provider)?;
+        let request = ClientStreamRequest {
+            app_id,
+            mode_width: settings.width,
+            mode_height: settings.height,
+            mode_fps: settings.fps,
+            sops: settings.sops,
+            hdr: settings.hdr,
+            surround_audio_info: settings.audio_config,
+            local_audio_play_mode: settings.local_audio_play_mode,
+            gamepads_attached_mask: settings.gamepads_attached.bits() as i32,
+            gamepads_persist_after_disconnect: settings.gamepads_persist_after_disconnect,
+            ri_key: key,
+            ri_key_id: iv,
+            core_version: None,
+            additional_query_parameters: instance.launch_query_parameters().to_string(),
+        };
 
-        // let _request = ClientStreamRequest {
-        //     app_id,
-        //     mode_width: settings.width,
-        //     mode_height: settings.height,
-        //     mode_fps: settings.fps,
-        //     sops: settings.sops,
-        //     hdr: settings.hdr,
-        //     surround_audio_info: settings.audio_config,
-        //     local_audio_play_mode: settings.local_audio_play_mode,
-        //     gamepads_attached_mask: settings.gamepads_attached.bits() as i32,
-        //     gamepads_persist_after_disconnect: settings.gamepads_persist_after_disconnect,
-        //     ri_key: key,
-        //     ri_key_id: iv,
-        //     core_version: None,
-        //     additional_query_parameters: MoonlightStreamSetup::launch_query_parameters()
-        //         .to_string(),
-        // };
+        let hostport = self.require_https_hostport()?;
 
-        // let hostport = self.require_https_hostport()?;
+        let rtsp_session_url = if info.current_game == 0 {
+            let response = request::make_request_response_text::<LaunchEndpoint>(
+                self.crypto_provider,
+                self.client_info()?,
+                self.auth.as_ref(),
+                &hostport,
+                request,
+                DEFAULT_HTTP_TIMEOUT,
+            )?;
 
-        // let rtsp_session_url = if info.current_game == 0 {
-        //     select! {
-        //         _ = sleep(DEFAULT_HTTP_TIMEOUT) => {
-        //             return Err(Error::ConnectionTimeout);
-        //         }
-        //         result = request::make_request_response_text::<LaunchEndpoint>(self.crypto_provider, self.client_info()?, self.auth.as_ref(), &hostport, request) => {
-        //             let response = result?;
+            response.rtsp_session_url
+        } else {
+            let response = request::make_request_response_text::<ResumeEndpoint>(
+                self.crypto_provider,
+                self.client_info()?,
+                self.auth.as_ref(),
+                &hostport,
+                request,
+                DEFAULT_HTTP_TIMEOUT,
+            )?;
 
-        //             response.rtsp_session_url
-        //         }
-        //     }
-        // } else {
-        //     select! {
-        //         _ = sleep(DEFAULT_HTTP_TIMEOUT) => {
-        //             return Err(Error::ConnectionTimeout);
-        //         }
-        //         result = request::make_request_response_text::<ResumeEndpoint>(self.crypto_provider, self.client_info()?, self.auth.as_ref(), &hostport, request) => {
-        //             let response = result?;
+            response.rtsp_session_url
+        };
 
-        //             response.rtsp_session_url
-        //         }
-        //     }
-        // };
+        let foundation_enable_mic = settings.enable_mic && info.app_version.is_foundation();
 
-        // let foundation_enable_mic = settings.enable_mic && info.app_version.is_foundation();
+        let config = MoonlightStreamConfig {
+            address: self.address.clone(),
+            version: info.app_version,
+            gfe_version: Some(info.gfe_version),
+            server_codec_mode_support: info.server_codec_mode_support,
+            rtsp_session_url,
+            encryption: SunshineEncryption {
+                aes_key: key,
+                aes_iv: iv,
+            },
+            apollo_permissions: info.apollo_permissions,
+            foundation_enable_mic,
+        };
 
-        // let config = MoonlightStreamConfig {
-        //     address: self.address.clone(),
-        //     version: info.app_version,
-        //     gfe_version: Some(info.gfe_version),
-        //     server_codec_mode_support: info.server_codec_mode_support,
-        //     rtsp_session_url,
-        //     encryption: SunshineEncryption {
-        //         aes_key: key,
-        //         aes_iv: iv,
-        //     },
-        //     apollo_permissions: info.apollo_permissions,
-        //     foundation_enable_mic,
-        // };
+        let stream = instance.start_connection(
+            config,
+            settings,
+            connection_listener,
+            connection_listener_c,
+            video_decoder,
+            audio_decoder,
+        )?;
 
-        // let stream =
-        //     MoonlightStream::connect(config, settings, self.crypto_provider, video_capabilities)
-        //         .await?;
-
-        // Ok(stream)
+        Ok(stream)
     }
 
     #[instrument(level = Level::DEBUG, skip_all)]

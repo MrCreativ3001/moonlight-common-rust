@@ -7,12 +7,9 @@ use std::{
 };
 
 use moonlight_common_sys::limelight::{_AUDIO_RENDERER_CALLBACKS, POPUS_MULTISTREAM_CONFIGURATION};
+use moonlight_common_types::audio::{AudioConfig, AudioDecoder, AudioFrame, OpusMultistreamConfig};
 
-use crate::stream::{
-    AudioConfig,
-    audio::{AudioDecoder, AudioFrame, OpusMultistreamConfig},
-    c::bindings::Capabilities,
-};
+use crate::stream::bindings::Capabilities;
 
 static GLOBAL_AUDIO_DECODER: Mutex<Option<Box<dyn AudioDecoder + Send + 'static>>> =
     Mutex::new(None);
@@ -133,6 +130,7 @@ unsafe extern "C" fn cleanup() {
 }
 
 pub(crate) unsafe fn raw_callbacks() -> _AUDIO_RENDERER_CALLBACKS {
+    // TODO: AudioCapabilities?
     let capabilities = Capabilities::empty();
 
     _AUDIO_RENDERER_CALLBACKS {

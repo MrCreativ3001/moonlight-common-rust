@@ -12,7 +12,7 @@ use moonlight_common_types::{
     http::{ClientInfo, Endpoint, TextResponse},
 };
 
-use crate::ClientAuth;
+use crate::client::ClientAuth;
 
 const RW_BUFFER: usize = 1024;
 

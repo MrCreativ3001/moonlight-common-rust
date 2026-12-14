@@ -9,14 +9,14 @@ use moonlight_common_sys::{
     limelight::{_CONNECTION_LISTENER_CALLBACKS, LiGetHdrMetadata, SS_HDR_METADATA},
     log_message_wrapper,
 };
-use num::FromPrimitive;
-
-use crate::stream::{
-    c::bindings::{ConnectionStatus, Stage},
+use moonlight_common_types::{
     connection::ConnectionListener,
     control::MotionType,
     video::{Primary, SunshineHdrMetadata},
 };
+use num::FromPrimitive;
+
+use crate::stream::bindings::{ConnectionStatus, Stage};
 
 #[allow(clippy::type_complexity)]
 static GLOBAL_CONNECTION_LISTENER: Mutex<

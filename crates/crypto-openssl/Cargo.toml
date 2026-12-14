@@ -14,5 +14,8 @@ bytes.workspace = true
 
 openssl.workspace = true
 
+[features]
+vendored = ["openssl/vendored"]
+
 [lints]
 workspace = true

@@ -6,12 +6,12 @@ members = [
     "crates/types",
     "crates/internal",
     "crates/proto",
-    "crates/moonlight-common-sys",
     "crates/crypto",
     "crates/crypto-rustcrypto",
     "crates/crypto-openssl",
     "crates/tokio",
-    "crates/std",
+    "crates/moonlight-common-sys",
+    "crates/moonlight-common-c",
     "bindings",
     "bindings/uniffi-bindgen",
     "crates/webrtc",
@@ -26,10 +26,9 @@ moonlight-common-rustcrypto = { path = "crates/crypto-rustcrypto", default-featu
 moonlight-common-openssl = { path = "crates/crypto-openssl", default-features = false }
 moonlight-common-proto = { path = "crates/proto", default-features = false }
 moonlight-common-tokio = { path = "crates/tokio", default-features = false }
-moonlight-common-std = { path = "crates/std", default-features = false }
 moonlight-common-webrtc = { path = "crates/webrtc", default-features = false }
-# TODO: make a high level crate that wraps sys like common-tokio
-# moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
+moonlight-common-sys = { path = "crates/moonlight-common-sys", default-features = false }
+moonlight-common-c = { path = "crates/moonlight-common-c", default-features = false }
 
 
 thiserror = "2.0.18"
@@ -77,7 +76,7 @@ moonlight-common-crypto.workspace = true
 moonlight-common-rustcrypto = { workspace = true, optional = true }
 moonlight-common-openssl = { workspace = true, optional = true }
 
-moonlight-common-std = { workspace = true, optional = true }
+moonlight-common-c = { workspace = true, optional = true }
 moonlight-common-tokio = { workspace = true, optional = true }
 
 moonlight-common-webrtc = { workspace = true, optional = true }
@@ -89,13 +88,16 @@ serde = ["moonlight-common-types/serde"]
 
 # Different io implementations
 tokio = ["dep:moonlight-common-tokio"]
-std = ["dep:moonlight-common-std"]
+
+common-c = ["dep:moonlight-common-c"]
+common-c-vendored = ["moonlight-common-c/vendored"]
 
 # Crypto implementations
 rustcrypto = ["dep:moonlight-common-rustcrypto"]
 rustls-ring = ["rustcrypto", "moonlight-common-rustcrypto/rustls-ring"]
 
 openssl = ["dep:moonlight-common-openssl"]
+openssl-vendored = ["moonlight-common-openssl/vendored"]
 
 webrtc = ["dep:moonlight-common-webrtc"]
 
@@ -127,18 +129,13 @@ pem.workspace = true
 [[example]]
 name = "client-simple"
 path = "examples/client-simple.rs"
-required-features = ["std", "rustcrypto", "rustls-ring"]
-
-[[example]]
-name = "client-stream"
-path = "examples/client-stream.rs"
-required-features = ["std", "rustcrypto", "rustls-ring"]
+required-features = ["tokio", "rustcrypto", "rustls-ring"]
 
 # TODO: stream c
 [[example]]
 name = "client-common-c"
 path = "examples/client-common-c.rs"
-required-features = ["std", "openssl", "stream-c"]
+required-features = ["common-c", "openssl"]
 
 [[example]]
 name = "client-tokio"
