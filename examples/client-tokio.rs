@@ -43,6 +43,7 @@ async fn main() {
     } = Args::parse();
 
     // Instal rustls crypto provider
+    #[allow(deprecated)]
     moonlight_common::crypto::rustcrypto::rustls::ring::install_default();
 
     // Create a new client

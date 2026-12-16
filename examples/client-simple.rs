@@ -22,6 +22,7 @@ async fn main() {
         unique_id,
     } = Args::parse();
 
+    #[allow(deprecated)]
     moonlight_common_rustcrypto::rustls::ring::install_default();
 
     // Create a new client

@@ -204,6 +204,7 @@ impl ServerCertVerifier for NoServerNameVerification {
 
 #[cfg(feature = "rustls-ring")]
 pub mod ring {
+    #[deprecated(note = "no support for post-quantum algorithms")]
     pub fn install_default() {
         #[allow(deprecated)]
         ::rustls::crypto::ring::default_provider()
