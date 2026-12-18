@@ -32,18 +32,24 @@ impl CryptoProviderGenRandom for AesIv {
 
 impl CryptoProviderGenRandom for PairPin {
     fn new_random(crypto_provider: SharedCryptoProvider) -> Result<Self, Error> {
-        // TODO: generate a pin like this: https://github.com/moonlight-stream/moonlight-common-c/blob/97dd7dd7e84e733e4e8e618ccaef98a501f8e96c/src/Pairing.c#L1322-L1342
-        let mut values = [0; 4];
+        let mut bytes = [0u8; 2];
+        let pin = loop {
+            crypto_provider.random_provider.random_bytes(&mut bytes)?;
+            let sample = u16::from_ne_bytes(bytes);
 
-        crypto_provider.random_provider.random_bytes(&mut values)?;
+            // Reject values >= 60_000 so the accepted range (0..60_000) is
+            // evenly divisible by 10_000, avoiding modulo bias.
+            if sample < 60_000 {
+                break sample % 10_000;
+            }
+        };
+
+        let d0 = (pin / 1_000) as u8;
+        let d1 = ((pin / 100) % 10) as u8;
+        let d2 = ((pin / 10) % 10) as u8;
+        let d3 = (pin % 10) as u8;
 
         #[allow(clippy::unwrap_used)]
-        Ok(PairPin::new(
-            values[0] % 10,
-            values[1] % 10,
-            values[2] % 10,
-            values[3] % 10,
-        )
-        .unwrap())
+        Ok(PairPin::new(d0, d1, d2, d3).unwrap())
     }
 }
