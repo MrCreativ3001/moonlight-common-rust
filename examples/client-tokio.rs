@@ -5,19 +5,19 @@ use std::{pin::pin, time::Duration};
 use clap::Parser;
 use moonlight_common::{
     crypto::rustcrypto,
+    proto::stream::{
+        audio::stream::AudioStreamEvent,
+        control::{input_batcher::ClientInputEvent, stream::ControlStreamEvent},
+        video::stream::VideoStreamEvent,
+    },
     tokio::{MoonlightClient, MoonlightStreamEvent},
     types::http::pair::PairPin,
-};
-use moonlight_common_proto::stream::{
-    audio::stream::AudioStreamEvent,
-    control::{input_batcher::ClientInputEvent, stream::ControlStreamEvent},
-    video::stream::VideoStreamEvent,
-};
-use moonlight_common_types::{
-    audio::{AudioConfig, AudioDecoder},
-    connection::{EncryptionFlags, MoonlightStreamSettings, StreamingConfig},
-    control::{ActiveGamepads, packet::ControlPacket},
-    video::{ColorRange, ColorSpace, VideoCapabilities, VideoDecoder, VideoFormats},
+    types::{
+        audio::{AudioConfig, AudioDecoder},
+        connection::{EncryptionFlags, MoonlightStreamSettings, StreamingConfig},
+        control::{ActiveGamepads, packet::ControlPacket},
+        video::{ColorRange, ColorSpace, VideoCapabilities, VideoDecoder, VideoFormats},
+    },
 };
 use tokio::{
     select,
@@ -47,7 +47,8 @@ async fn main() {
         address.to_string(),
         port,
         Some(unique_id),
-        &rustcrypto::NO_TLS_CRYPTO_PROVIDER,
+        #[allow(deprecated)]
+        &rustcrypto::CRYPTO_PROVIDER,
     )
     .unwrap();
 
