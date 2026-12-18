@@ -45,13 +45,21 @@ cbc = { version = "0.1.2", default-features = false, features = [
     "block-padding",
 ] }
 
-# Rustls
-rustls = { version = "0.23.49", default-features = false, features = ["std"] }
-rustls-pki-types = "1.16.0"
+rustls_0_23 = { workspace = true, optional = true }
+ring = { version = "^0.17.14", optional = true }
+rustls-pki-types = { version = "1.16.0", optional = true, default-features = false }
 
 [features]
-rustls-ring = ["rustls/ring"]
-web = ["rustls-pki-types/web"]
+default = ["rustls", "rustls-ring"]
+
+rustls = [
+    "moonlight-common-crypto/rustls_0_23",
+    "dep:rustls_0_23",
+    "dep:rustls-pki-types",
+]
+rustls-ring = ["rustls", "dep:ring", "rustls_0_23/ring"]
+
+web = ["ring/wasm32_unknown_unknown_js", "rustls-pki-types/web"]
 
 [lints]
 workspace = true

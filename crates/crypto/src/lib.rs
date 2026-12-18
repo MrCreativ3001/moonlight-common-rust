@@ -11,6 +11,9 @@ pub mod __tests;
 
 pub mod disabled;
 
+#[cfg(feature = "rustls_0_23")]
+pub mod rustls_0_23;
+
 pub mod random;
 
 pub type SharedCryptoProvider = &'static CryptoProvider;
@@ -23,6 +26,7 @@ pub struct CryptoProvider {
     pub sha1_provider: &'static dyn Sha1Provider,
     pub sha256_provider: &'static dyn Sha256Provider,
     pub certificate_provider: &'static dyn CertificateProvider,
+    pub signature_rsa_pkcs1_sha256_provider: &'static dyn RsaPkcs1Sha256Provider,
     pub tls_provider: &'static dyn TlsProvider,
     pub random_provider: &'static dyn RandomProvider,
 }
@@ -289,9 +293,11 @@ impl<Buf> Signature<Buf> {
 pub trait CertificateProvider: CryptoSafe {
     fn generate_new_client_certificate(&self) -> Result<(Certificate, PrivateKey), Error>;
 
-    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error>;
-
     fn signature(&self, certificate: Certificate) -> Result<Signature, Error>;
+}
+
+pub trait RsaPkcs1Sha256Provider: CryptoSafe {
+    fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error>;
 
     /// Returns `Err(Error::DataVerificationFailed)` on error.
     fn verify_signature(

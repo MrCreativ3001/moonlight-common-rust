@@ -8,7 +8,7 @@ use crate::stream::microphone::foundation::payloader::{
 
 #[test]
 fn payloader_encrypted() {
-    let crypto_provider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+    let crypto_provider = &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 
     let mut payloader = FoundationMicPayloader::new(
         FoundationMicPayloaderConfig {

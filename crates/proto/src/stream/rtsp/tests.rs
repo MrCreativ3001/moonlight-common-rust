@@ -542,7 +542,7 @@ fn encrypted_sequence_number_advances_after_no_response() {
             client_version: 14,
             aes_key: Some(AesKey([67; 16])),
         },
-        &moonlight_common_rustcrypto::CRYPTO_PROVIDER,
+        &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER,
     );
 
     let data = second_request_after_no_response(&mut rtsp, target);
@@ -562,7 +562,7 @@ fn send_receive_encrypted() {
                 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67,
             ])),
         },
-        &moonlight_common_rustcrypto::CRYPTO_PROVIDER,
+        &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER,
     );
 
     let request = RtspRequest {

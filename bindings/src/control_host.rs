@@ -181,7 +181,7 @@ impl ControlHost {
             inner: Mutex::new(ControlHost2::new(
                 now,
                 config.into(),
-                &rustcrypto::CRYPTO_PROVIDER,
+                &rustcrypto::NO_TLS_CRYPTO_PROVIDER,
             )?),
         });
 

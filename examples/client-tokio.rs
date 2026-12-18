@@ -42,16 +42,12 @@ async fn main() {
         unique_id,
     } = Args::parse();
 
-    // Instal rustls crypto provider
-    #[allow(deprecated)]
-    moonlight_common::crypto::rustcrypto::rustls::ring::install_default();
-
     // Create a new client
     let mut client = MoonlightClient::new(
         address.to_string(),
         port,
         Some(unique_id),
-        &rustcrypto::CRYPTO_PROVIDER,
+        &rustcrypto::NO_TLS_CRYPTO_PROVIDER,
     )
     .unwrap();
 
@@ -70,7 +66,7 @@ async fn main() {
             info!("Initializing pairing");
 
             // Generate new identity
-            let (client_certificate, client_private_key) = rustcrypto::CRYPTO_PROVIDER
+            let (client_certificate, client_private_key) = rustcrypto::NO_TLS_CRYPTO_PROVIDER
                 .certificate_provider
                 .generate_new_client_certificate()
                 .unwrap();

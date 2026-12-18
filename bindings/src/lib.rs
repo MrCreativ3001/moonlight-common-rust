@@ -27,6 +27,8 @@ pub mod log;
 
 setup_scaffolding!();
 
+// FIXME: rustcrypto needs ring initialization, find a setup fn or directly overwrite the crypto provider to do that!
+
 // TODO: more in depth error bindings
 #[derive(Debug, thiserror::Error, Error)]
 #[uniffi(flat_error)]

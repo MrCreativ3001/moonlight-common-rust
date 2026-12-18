@@ -156,6 +156,8 @@ const CLEAR_TEXT_CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     sha1_provider: CRYPTO_PROVIDER_DISABLED.sha1_provider,
     sha256_provider: CRYPTO_PROVIDER_DISABLED.sha256_provider,
     certificate_provider: CRYPTO_PROVIDER_DISABLED.certificate_provider,
+    signature_rsa_pkcs1_sha256_provider: CRYPTO_PROVIDER_DISABLED
+        .signature_rsa_pkcs1_sha256_provider,
     tls_provider: &PlaintextTlsProvider,
     random_provider: CRYPTO_PROVIDER_DISABLED.random_provider,
 };

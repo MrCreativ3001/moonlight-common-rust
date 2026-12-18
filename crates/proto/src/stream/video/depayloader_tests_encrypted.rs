@@ -16,7 +16,7 @@ use crate::stream::video::{
     payloader::{VideoPayloader, VideoPayloaderConfig, VideoPayloaderFecConfig},
 };
 
-const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 
 fn sunshine_gen_7_431() -> ServerVersion {
     ServerVersion::new(7, 1, 431, -1)

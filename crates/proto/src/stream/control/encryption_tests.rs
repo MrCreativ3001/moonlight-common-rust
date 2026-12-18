@@ -10,7 +10,7 @@ use crate::stream::control::{
     peer::ControlEncryptionMethod,
 };
 
-const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 
 fn test_iv_result(
     method: ControlEncryptionMethod,

@@ -4,7 +4,7 @@ use tokio::fs;
 
 use clap::Parser;
 use moonlight_common::tokio::MoonlightClient;
-use moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+use moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 use moonlight_common_types::http::pair::PairPin;
 use tracing::info;
 
@@ -22,12 +22,14 @@ async fn main() {
         unique_id,
     } = Args::parse();
 
-    #[allow(deprecated)]
-    moonlight_common_rustcrypto::rustls::ring::install_default();
-
     // Create a new client
-    let mut client =
-        MoonlightClient::new(address.to_string(), port, Some(unique_id), &CRYPTO_PROVIDER).unwrap();
+    let mut client = MoonlightClient::new(
+        address.to_string(),
+        port,
+        Some(unique_id),
+        &NO_TLS_CRYPTO_PROVIDER,
+    )
+    .unwrap();
 
     // -- Pair to a host
     // Try to get existing identity
@@ -45,7 +47,7 @@ async fn main() {
             info!("Initializing pairing");
 
             // Generate new identity
-            let (client_certificate, client_private_key) = CRYPTO_PROVIDER
+            let (client_certificate, client_private_key) = NO_TLS_CRYPTO_PROVIDER
                 .certificate_provider
                 .generate_new_client_certificate()
                 .unwrap();

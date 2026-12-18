@@ -4,8 +4,8 @@ use thiserror::Error;
 
 use crate::{
     Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CertificateProvider,
-    CryptoProvider, PrivateKey, RandomProvider, Sha1Provider, Sha256Provider, Signature,
-    TlsConnection, TlsProvider,
+    CryptoProvider, PrivateKey, RandomProvider, RsaPkcs1Sha256Provider, Sha1Provider,
+    Sha256Provider, Signature, TlsConnection, TlsProvider,
 };
 
 #[derive(Debug, Error)]
@@ -29,6 +29,7 @@ pub const CRYPTO_PROVIDER_DISABLED: CryptoProvider = CryptoProvider {
     sha1_provider: &DisabledProvider,
     sha256_provider: &DisabledProvider,
     certificate_provider: &DisabledProvider,
+    signature_rsa_pkcs1_sha256_provider: &DisabledProvider,
     tls_provider: &DisabledProvider,
     random_provider: &DisabledProvider,
 };
@@ -106,7 +107,9 @@ impl CertificateProvider for DisabledProvider {
     fn signature(&self, _certificate: Certificate) -> Result<Signature, Error> {
         err()
     }
+}
 
+impl RsaPkcs1Sha256Provider for DisabledProvider {
     fn sign_data(&self, _private_key: PrivateKey<&[u8]>, _data: &[u8]) -> Result<Bytes, Error> {
         err()
     }

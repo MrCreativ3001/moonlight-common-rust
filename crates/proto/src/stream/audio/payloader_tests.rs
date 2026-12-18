@@ -9,7 +9,7 @@ use moonlight_common_types::encryption::{AesIv, AesKey, SunshineEncryption};
 
 use crate::stream::audio::payloader::{AudioPayloader, AudioPayloaderConfig};
 
-const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+const CRYPTO_PROVIDER: SharedCryptoProvider = &moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 
 fn construct_data_packet(rtp_header: RtpAudioHeader, data: &[u8]) -> Vec<u8> {
     assert_eq!(rtp_header.packet_type, RTP_PAYLOAD_TYPE_AUDIO);

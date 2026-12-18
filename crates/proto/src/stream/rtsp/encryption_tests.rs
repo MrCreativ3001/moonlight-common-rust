@@ -80,7 +80,7 @@ fn test_serverbound_message_encryption(
 
 #[test]
 fn test_crypto() {
-    let crypto_provider = moonlight_common_rustcrypto::CRYPTO_PROVIDER;
+    let crypto_provider = moonlight_common_rustcrypto::NO_TLS_CRYPTO_PROVIDER;
 
     test_clientbound_message_encryption(
         &crypto_provider,

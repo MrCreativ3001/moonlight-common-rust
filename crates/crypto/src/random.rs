@@ -32,6 +32,7 @@ impl CryptoProviderGenRandom for AesIv {
 
 impl CryptoProviderGenRandom for PairPin {
     fn new_random(crypto_provider: SharedCryptoProvider) -> Result<Self, Error> {
+        // TODO: generate a pin like this: https://github.com/moonlight-stream/moonlight-common-c/blob/97dd7dd7e84e733e4e8e618ccaef98a501f8e96c/src/Pairing.c#L1322-L1342
         let mut values = [0; 4];
 
         crypto_provider.random_provider.random_bytes(&mut values)?;

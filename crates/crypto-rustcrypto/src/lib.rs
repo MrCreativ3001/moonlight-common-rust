@@ -1,4 +1,4 @@
-use std::{str::FromStr, sync::Arc, time::Duration};
+use std::{str::FromStr, time::Duration};
 
 use tracing::debug;
 
@@ -17,8 +17,8 @@ use cbc::{Decryptor, Encryptor};
 use der::{Decode, Encode};
 use moonlight_common_crypto::{
     Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CertificateProvider,
-    CryptoProvider, PrivateKey, RandomProvider, Sha1Provider, Sha256Provider, Signature,
-    round_to_pkcs7_padded_len,
+    CryptoProvider, PrivateKey, RandomProvider, RsaPkcs1Sha256Provider, Sha1Provider,
+    Sha256Provider, Signature, round_to_pkcs7_padded_len,
 };
 use moonlight_common_types::error::Error;
 use pkcs8::{DecodePrivateKey, EncodePrivateKey};
@@ -32,7 +32,6 @@ use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use signature::{Signer, Verifier};
 use spki::DecodePublicKey;
-use thiserror::Error;
 use x509_cert::{
     builder::{Builder, CertificateBuilder, Profile},
     name::Name,
@@ -40,19 +39,32 @@ use x509_cert::{
     time::Validity,
 };
 
-use crate::rustls::{RustlsConnector, RustlsCryptoProvider};
+#[cfg(feature = "rustls")]
+mod rustls;
 
-pub mod rustls;
-
-pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
+/// Crypto Provider without TLS support.
+pub const NO_TLS_CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     aes_128_provider: &Aes128Impl,
     aes_128_gcm_provider: &Aes128GcmImpl,
     aes_128_cbc_provider: &Aes128CbcImpl,
     sha1_provider: &Sha1Impl,
     sha256_provider: &Sha256Impl,
     certificate_provider: &CertificateImpl,
-    tls_provider: RustlsCryptoProvider::<DefaultRustlsConnector>::TLS_PROVIDER,
+    signature_rsa_pkcs1_sha256_provider: &RsaPkcs1Sha256Impl,
+    tls_provider: moonlight_common_crypto::disabled::CRYPTO_PROVIDER_DISABLED.tls_provider,
     random_provider: &RandomImpl,
+};
+
+#[cfg(feature = "rustls")]
+#[cfg_attr(
+    feature = "rustls-ring",
+    deprecated(note = "the ring backend doesn't support post-quantum algorithms")
+)]
+pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
+    tls_provider: moonlight_common_crypto::rustls_0_23::RustlsCryptoProvider::<
+        rustls::CustomConnector,
+    >::TLS_PROVIDER,
+    ..NO_TLS_CRYPTO_PROVIDER
 };
 
 #[derive(Debug)]
@@ -307,6 +319,20 @@ impl CertificateProvider for CertificateImpl {
         ))
     }
 
+    fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
+        let certificate = x509_cert::Certificate::from_der(&certificate.der)
+            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
+
+        Ok(Signature {
+            bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
+        })
+    }
+}
+
+#[derive(Debug)]
+struct RsaPkcs1Sha256Impl;
+
+impl RsaPkcs1Sha256Provider for RsaPkcs1Sha256Impl {
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
         let private_key = RsaPrivateKey::from_pkcs8_der(private_key.der)
             .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;
@@ -317,15 +343,6 @@ impl CertificateProvider for CertificateImpl {
         let signature = Box::<[u8]>::from(signature);
 
         Ok(signature.into())
-    }
-
-    fn signature(&self, certificate: Certificate) -> Result<Signature, Error> {
-        let certificate = x509_cert::Certificate::from_der(&certificate.der)
-            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
-
-        Ok(Signature {
-            bitstring: Bytes::copy_from_slice(certificate.signature.raw_bytes()),
-        })
     }
 
     fn verify_signature(
@@ -360,23 +377,6 @@ impl CertificateProvider for CertificateImpl {
     }
 }
 
-#[derive(Debug, Error)]
-#[error(
-    "no rustls backend was found.\nTry specifying a rustls backend by for example enabling the `rustls-ring` feature."
-)]
-struct NoRustlsBackend;
-
-#[derive(Debug)]
-struct DefaultRustlsConnector;
-
-impl RustlsConnector for DefaultRustlsConnector {
-    fn rustls_provider() -> Result<Arc<::rustls::crypto::CryptoProvider>, Error> {
-        ::rustls::crypto::CryptoProvider::get_default()
-            .cloned()
-            .ok_or_else(|| Error::Other(NoRustlsBackend.into()))
-    }
-}
-
 fn secure_rng() -> Result<OsRng, Error> {
     Ok(OsRng)
 }
@@ -392,10 +392,9 @@ impl RandomProvider for RandomImpl {
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod tests {
     use moonlight_common_crypto::generate_crypto_tests;
 
-    use crate::CRYPTO_PROVIDER;
-
-    generate_crypto_tests!(CRYPTO_PROVIDER);
+    generate_crypto_tests!(crate::NO_TLS_CRYPTO_PROVIDER);
 }

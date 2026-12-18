@@ -230,7 +230,7 @@ pub fn sign_data(provider: &CryptoProvider) {
     ];
 
     let signature = provider
-        .certificate_provider
+        .signature_rsa_pkcs1_sha256_provider
         .sign_data(private_key.as_ref(), &data)
         .unwrap();
 

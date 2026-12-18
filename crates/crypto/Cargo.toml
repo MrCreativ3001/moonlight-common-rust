@@ -12,5 +12,10 @@ thiserror.workspace = true
 pem.workspace = true
 bytes.workspace = true
 
+rustls_0_23 = { workspace = true, features = ["std"], optional = true }
+
+[features]
+rustls_0_23 = ["dep:rustls_0_23"]
+
 [lints]
 workspace = true

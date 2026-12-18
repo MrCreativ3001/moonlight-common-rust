@@ -1,10 +1,10 @@
 pub mod crypto {
     pub use moonlight_common_crypto::*;
 
-    #[cfg(feature = "rustcrypto")]
+    #[cfg(feature = "crypto-rustcrypto")]
     pub use moonlight_common_rustcrypto as rustcrypto;
 
-    #[cfg(feature = "openssl")]
+    #[cfg(feature = "crypto-openssl")]
     pub use moonlight_common_openssl as openssl;
 }
 

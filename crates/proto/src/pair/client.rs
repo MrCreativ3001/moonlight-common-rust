@@ -303,13 +303,16 @@ impl ClientPairing {
 
                 let server_signature = &response.server_pairing_secret[16..];
 
-                match self.crypto_provider.certificate_provider.verify_signature(
-                    server_certificate.as_ref(),
-                    Signature {
-                        bitstring: server_signature,
-                    },
-                    &server_secret,
-                ) {
+                match self
+                    .crypto_provider
+                    .signature_rsa_pkcs1_sha256_provider
+                    .verify_signature(
+                        server_certificate.as_ref(),
+                        Signature {
+                            bitstring: server_signature,
+                        },
+                        &server_secret,
+                    ) {
                     Err(Error::DataVerificationFailed(error)) => {
                         debug!(
                             %error,
@@ -503,7 +506,7 @@ impl ClientPairing {
                 client_pairing_secret.extend_from_slice(
                     &self
                         .crypto_provider
-                        .certificate_provider
+                        .signature_rsa_pkcs1_sha256_provider
                         .sign_data(self.client_private_key.as_ref(), &self.secret)?,
                 );
 

@@ -3,8 +3,8 @@ use std::io::{self, Read, Write};
 use bytes::Bytes;
 use moonlight_common_crypto::{
     Aes128CbcProvider, Aes128GcmProvider, Aes128Provider, Certificate, CertificateProvider,
-    CryptoProvider, PrivateKey, RandomProvider, Sha1Provider, Sha256Provider, Signature,
-    TlsConnection, TlsProvider, round_to_pkcs7_padded_len,
+    CryptoProvider, PrivateKey, RandomProvider, RsaPkcs1Sha256Provider, Sha1Provider,
+    Sha256Provider, Signature, TlsConnection, TlsProvider, round_to_pkcs7_padded_len,
 };
 use moonlight_common_types::error::Error;
 use openssl::{
@@ -28,6 +28,7 @@ pub const CRYPTO_PROVIDER: CryptoProvider = CryptoProvider {
     sha1_provider: &Sha1Impl,
     sha256_provider: &Sha256Impl,
     certificate_provider: &CertificateImpl,
+    signature_rsa_pkcs1_sha256_provider: &RsaPkcs1Sha256Impl,
     tls_provider: &TlsImpl,
     random_provider: &RandomImpl,
 };
@@ -346,7 +347,12 @@ impl CertificateProvider for CertificateImpl {
         let bitstring = Bytes::copy_from_slice(certificate.signature().as_slice());
         Ok(Signature { bitstring })
     }
+}
 
+#[derive(Debug)]
+struct RsaPkcs1Sha256Impl;
+
+impl RsaPkcs1Sha256Provider for RsaPkcs1Sha256Impl {
     fn sign_data(&self, private_key: PrivateKey<&[u8]>, data: &[u8]) -> Result<Bytes, Error> {
         let private_key = PKey::private_key_from_der(private_key.der)
             .map_err(|err| Error::InvalidPrivateKey(err.to_string()))?;

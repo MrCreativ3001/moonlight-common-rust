@@ -1107,6 +1107,7 @@ dependencies = [
  "bytes",
  "moonlight-common-types",
  "pem",
+ "rustls",
  "thiserror",
 ]
 
@@ -1169,6 +1170,7 @@ dependencies = [
  "moonlight-common-types",
  "pkcs8",
  "rand",
+ "ring",
  "rsa",
  "rustls",
  "rustls-pki-types",

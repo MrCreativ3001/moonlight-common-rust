@@ -50,6 +50,8 @@ pem = "4.0.0"
 
 uniffi = "0.31.0"
 
+rustls_0_23 = { package = "rustls", version = "0.23.49", default-features = false }
+
 openssl-sys = "0.9.118"
 openssl = "0.10.82"
 
@@ -82,7 +84,7 @@ moonlight-common-tokio = { workspace = true, optional = true }
 moonlight-common-webrtc = { workspace = true, optional = true }
 
 [features]
-default = ["tokio", "rustcrypto", "rustls-ring"]
+default = ["tokio", "crypto-rustcrypto"]
 
 serde = ["moonlight-common-types/serde"]
 
@@ -93,10 +95,12 @@ common-c = ["dep:moonlight-common-c"]
 common-c-vendored = ["moonlight-common-c/vendored"]
 
 # Crypto implementations
-rustcrypto = ["dep:moonlight-common-rustcrypto"]
-rustls-ring = ["rustcrypto", "moonlight-common-rustcrypto/rustls-ring"]
+crypto-rustcrypto = [
+    "dep:moonlight-common-rustcrypto",
+    "moonlight-common-rustcrypto/rustls-ring",
+]
 
-openssl = ["dep:moonlight-common-openssl"]
+crypto-openssl = ["dep:moonlight-common-openssl"]
 openssl-vendored = ["moonlight-common-openssl/vendored"]
 
 webrtc = ["dep:moonlight-common-webrtc"]
@@ -129,18 +133,18 @@ pem.workspace = true
 [[example]]
 name = "client-simple"
 path = "examples/client-simple.rs"
-required-features = ["tokio", "rustcrypto", "rustls-ring"]
+required-features = ["tokio", "crypto-rustcrypto"]
 
 # TODO: stream c
 [[example]]
 name = "client-common-c"
 path = "examples/client-common-c.rs"
-required-features = ["common-c", "openssl"]
+required-features = ["common-c", "crypto-openssl"]
 
 [[example]]
 name = "client-tokio"
 path = "examples/client-tokio.rs"
-required-features = ["tokio", "rustcrypto", "rustls-ring"]
+required-features = ["tokio", "crypto-rustcrypto"]
 
 [lib]
 doctest = false
