@@ -96,6 +96,7 @@ common-c-vendored = ["moonlight-common-c/vendored"]
 
 # Crypto implementations
 crypto-rustcrypto = ["dep:moonlight-common-rustcrypto"]
+crypto-rustcrypto-rustls = ["moonlight-common-rustcrypto/rustls"]
 crypto-rustcrypto-ring = [
     "crypto-rustcrypto",
     "moonlight-common-rustcrypto/rustls-ring",
