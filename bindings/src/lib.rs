@@ -21,6 +21,7 @@ use uniffi::{
 pub mod control_host;
 pub mod control_packet;
 pub mod control_serialization;
+pub mod input_batcher;
 pub mod webrtc;
 
 pub mod log;
