@@ -28,7 +28,6 @@ use tracing::{Level, instrument, warn};
 
 use crate::stream::MoonlightStream;
 
-pub mod magic_packet;
 mod request;
 
 struct ClientAuth {

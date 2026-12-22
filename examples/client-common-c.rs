@@ -4,7 +4,7 @@ use std::{thread::sleep, time::Duration};
 
 use clap::Parser;
 use moonlight_common_c::{
-    client::MoonlightClient,
+    MoonlightClient,
     stream::{
         MoonlightInstance,
         bindings::{ConnectionStatus, Stage},

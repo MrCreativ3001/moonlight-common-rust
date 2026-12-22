@@ -9,17 +9,10 @@ pub mod crypto {
 }
 
 #[cfg(feature = "tokio")]
-pub mod tokio {
-    pub use moonlight_common_tokio::client::MoonlightClient;
-    pub use moonlight_common_tokio::client::magic_packet;
-    pub use moonlight_common_tokio::stream::{MoonlightStream, MoonlightStreamEvent};
-}
+pub use moonlight_common_tokio as tokio;
 
 #[cfg(feature = "common-c")]
-pub mod common_c {
-    pub use moonlight_common_c::client::MoonlightClient;
-    pub use moonlight_common_c::magic_packet;
-}
+pub use moonlight_common_c as common_c;
 
 pub use moonlight_common_proto as proto;
 pub use moonlight_common_types as types;
