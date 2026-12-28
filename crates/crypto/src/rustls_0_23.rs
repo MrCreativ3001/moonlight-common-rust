@@ -11,12 +11,13 @@ use crate::{
 use bytes::Bytes;
 use moonlight_common_types::error::Error;
 use rustls_0_23::{
-    ALL_VERSIONS, ClientConfig, ClientConnection, DigitallySignedStruct, RootCertStore,
+    ALL_VERSIONS, CertificateError, ClientConfig, ClientConnection, DigitallySignedStruct,
     SignatureScheme,
     client::{
-        Resumption, WebPkiServerVerifier,
+        Resumption,
         danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
     },
+    crypto::{WebPkiSupportedAlgorithms, verify_tls12_signature, verify_tls13_signature},
     pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime},
 };
 use thiserror::Error;
@@ -60,22 +61,14 @@ where
     ) -> Result<Box<dyn TlsConnection>, Error> {
         let tls_provider = T::rustls_provider()?;
 
-        let mut cert_store = RootCertStore::empty();
-
         let server_certificate = CertificateDer::from_slice(&server_certificate.der).into_owned();
-        cert_store
-            .add(server_certificate)
-            .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
-
-        let server_verifier =
-            WebPkiServerVerifier::builder_with_provider(Arc::new(cert_store), tls_provider.clone())
-                .allow_unknown_revocation_status()
-                .build()
-                .map_err(|err| Error::InvalidCertificate(err.to_string()))?;
+        let server_verifier = PinnedServerCertVerifier::new(
+            server_certificate,
+            tls_provider.signature_verification_algorithms,
+        );
 
         let server_name = ServerName::try_from(server_name.to_string())
             .map_err(|err| Error::Other(err.into()))?;
-        let server_verifier = NoServerNameVerification::new(server_verifier, server_name.clone());
 
         let client_certificate = CertificateDer::from_slice(&client_certificate.der).into_owned();
         let client_private_key = PrivateKeyDer::try_from(client_private_key.der.as_ref())
@@ -150,43 +143,38 @@ impl TlsConnection for TlsConnectionImpl {
 }
 
 #[derive(Debug)]
-pub struct NoServerNameVerification {
-    inner: Arc<WebPkiServerVerifier>,
-    server_name: ServerName<'static>,
+pub struct PinnedServerCertVerifier {
+    expected_cert: CertificateDer<'static>,
+    supported_algs: WebPkiSupportedAlgorithms,
 }
 
-impl NoServerNameVerification {
-    pub fn new(inner: Arc<WebPkiServerVerifier>, server_name: ServerName<'static>) -> Self {
-        Self { inner, server_name }
+impl PinnedServerCertVerifier {
+    pub fn new(
+        expected_cert: CertificateDer<'static>,
+        supported_algs: WebPkiSupportedAlgorithms,
+    ) -> Self {
+        Self {
+            expected_cert,
+            supported_algs,
+        }
     }
 }
 
-impl ServerCertVerifier for NoServerNameVerification {
+impl ServerCertVerifier for PinnedServerCertVerifier {
     fn verify_server_cert(
         &self,
-        _end_entity: &CertificateDer<'_>,
+        end_entity: &CertificateDer<'_>,
         _intermediates: &[CertificateDer<'_>],
         _server_name: &ServerName<'_>,
         _ocsp: &[u8],
         _now: UnixTime,
     ) -> Result<ServerCertVerified, rustls_0_23::Error> {
-        match self
-            .inner
-            .verify_server_cert(_end_entity, _intermediates, _server_name, _ocsp, _now)
-        {
-            Ok(scv) => Ok(scv),
-            Err(rustls_0_23::Error::InvalidCertificate(cert_error)) => match cert_error {
-                rustls_0_23::CertificateError::NotValidForName => {
-                    Ok(ServerCertVerified::assertion())
-                }
-                rustls_0_23::CertificateError::NotValidForNameContext { expected, .. }
-                    if expected == self.server_name =>
-                {
-                    Ok(ServerCertVerified::assertion())
-                }
-                _ => Err(rustls_0_23::Error::InvalidCertificate(cert_error)),
-            },
-            Err(e) => Err(e),
+        if end_entity.as_ref() == self.expected_cert.as_ref() {
+            Ok(ServerCertVerified::assertion())
+        } else {
+            Err(rustls_0_23::Error::InvalidCertificate(
+                CertificateError::UnknownIssuer,
+            ))
         }
     }
 
@@ -196,7 +184,7 @@ impl ServerCertVerifier for NoServerNameVerification {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls_0_23::Error> {
-        self.inner.verify_tls12_signature(message, cert, dss)
+        verify_tls12_signature(message, cert, dss, &self.supported_algs)
     }
 
     fn verify_tls13_signature(
@@ -205,11 +193,11 @@ impl ServerCertVerifier for NoServerNameVerification {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls_0_23::Error> {
-        self.inner.verify_tls13_signature(message, cert, dss)
+        verify_tls13_signature(message, cert, dss, &self.supported_algs)
     }
 
-    fn supported_verify_schemes(&self) -> Vec<rustls_0_23::SignatureScheme> {
-        self.inner.supported_verify_schemes()
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.supported_algs.supported_schemes()
     }
 }
 
@@ -291,5 +279,38 @@ impl RustlsConnector for DefaultRustlsConnector {
         rustls_0_23::crypto::CryptoProvider::get_default()
             .cloned()
             .ok_or_else(|| Error::Other(NoRustlsBackend.into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pinned_verifier_accepts_matching_der_and_rejects_mismatch() {
+        let expected = CertificateDer::from(vec![0x30, 0x82, 0x01, 0x0a]);
+        let other = CertificateDer::from(vec![0x30, 0x82, 0x01, 0x0b]);
+        let verifier = PinnedServerCertVerifier::new(
+            expected.clone(),
+            WebPkiSupportedAlgorithms {
+                all: &[],
+                mapping: &[],
+            },
+        );
+        let server_name = ServerName::try_from("127.0.0.1".to_string()).unwrap();
+
+        assert!(
+            verifier
+                .verify_server_cert(&expected, &[], &server_name, &[], UnixTime::now())
+                .is_ok()
+        );
+
+        let err = verifier
+            .verify_server_cert(&other, &[], &server_name, &[], UnixTime::now())
+            .unwrap_err();
+        assert_eq!(
+            err,
+            rustls_0_23::Error::InvalidCertificate(CertificateError::UnknownIssuer)
+        );
     }
 }
