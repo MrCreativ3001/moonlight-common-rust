@@ -12,13 +12,10 @@ members = [
     "crates/tokio",
     "crates/moonlight-common-sys",
     "crates/moonlight-common-c",
-    "bindings",
-    "bindings/uniffi-bindgen",
     "crates/webrtc",
 ]
 
 [workspace.dependencies]
-moonlight-common = { path = "./", default-features = false }
 moonlight-common-internal = { path = "crates/internal", default-features = false }
 moonlight-common-types = { path = "crates/types", default-features = false }
 moonlight-common-crypto = { path = "crates/crypto", default-features = false }
@@ -47,8 +44,6 @@ hex = "0.4.3"
 uuid = { version = "1.23.4", features = ["v4", "js"] }
 bytes = "1.12.0"
 pem = "4.0.0"
-
-uniffi = "0.31.0"
 
 rustls_0_23 = { package = "rustls", version = "0.23.49", default-features = false }
 
